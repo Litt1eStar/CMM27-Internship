@@ -64,6 +64,9 @@ cd client && npm run build
 - Student rows can't be deleted (the immutable log references them). Test data created before go-live
   is cleared once with `supabase/admin/reset_test_data.sql`. After real students sign in, never create
   test students, and never run that script.
+- `supabase/admin/reset_student.sql` is the only sanctioned way to move one student backwards (back to
+  the start, deleting their later timeline entries). The user runs it; never commit it with a real student ID
+  or with `v_confirm` set to 'yes'.
 - Database tests (`supabase/tests/rules.sql`) must stay wrapped in `begin; … rollback;`, because they
   run against the live database.
 - Never commit `.env` / `.env.*` (except `.env.example`), `*.csv`, `import-report.json` or
