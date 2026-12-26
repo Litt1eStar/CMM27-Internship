@@ -35,7 +35,7 @@ until plan 2, so **don't merge to `main` after plan 1 alone**.
 |---|---|---|
 | 1 | Local SQL checks | ✅ |
 | 2 | Reviews and favourites tables | ✅ |
-| 3 | Testable API | ⬜ |
+| 3 | Testable API | ✅ |
 | 4 | Name matching | ⬜ |
 | 5 | Linking check | ⬜ |
 | 6 | Reviews, filters, no deletion | ⬜ |
@@ -379,7 +379,7 @@ Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>"
 - Create: `server/src/app.js`, `server/test-helpers/stub-supabase.js`
 - Modify: `server/src/index.js`
 
-- [ ] **Step 1: Move the app out of the file that starts it**
+- [x] **Step 1: Move the app out of the file that starts it**
 
 Create `server/src/app.js`:
 
@@ -427,7 +427,7 @@ const port = Number(process.env.PORT) || 4000;
 app.listen(port, () => console.log(`API listening on http://localhost:${port}`));
 ```
 
-- [ ] **Step 2: Add the Supabase stand-in**
+- [x] **Step 2: Add the Supabase stand-in**
 
 Create `server/test-helpers/stub-supabase.js`:
 
@@ -516,7 +516,7 @@ export async function startStub({ tables, tokens }) {
 }
 ```
 
-- [ ] **Step 3: Check that nothing broke**
+- [x] **Step 3: Check that nothing broke**
 
 ```bash
 cd server && npm test
@@ -524,7 +524,7 @@ cd server && npm test
 
 Expected: 24 tests pass.
 
-- [ ] **Step 4: Commit**
+- [x] **Step 4: Commit**
 
 ```bash
 git add server/src server/test-helpers
