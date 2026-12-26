@@ -34,7 +34,7 @@ of repeating the code.
 
 ## Release steps (each needs the user's approval)
 
-1. The user reviews the pages. 🟨 First review 2026-12-26: asked for a new sign-in layout and more movement
+1. The user reviews the pages. ✅ Approved 2026-12-26. First review 2026-12-26: asked for a new sign-in layout and more movement
    (built, see the spec's amendment).
 2. Run `supabase/migrations/003_reviews_and_favorites.sql`, then `supabase/tests/rules.sql`, in the Supabase SQL Editor.
    ✅ 2026-12-26, run from a script; row counts unchanged and rules passed.
