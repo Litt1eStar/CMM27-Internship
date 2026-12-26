@@ -33,7 +33,7 @@ until plan 2, so **don't merge to `main` after plan 1 alone**.
 
 | # | Task | Status |
 |---|---|---|
-| 1 | Local SQL checks | ⬜ |
+| 1 | Local SQL checks | ✅ |
 | 2 | Reviews and favourites tables | ⬜ |
 | 3 | Testable API | ⬜ |
 | 4 | Name matching | ⬜ |
@@ -51,7 +51,7 @@ until plan 2, so **don't merge to `main` after plan 1 alone**.
 - Create: `server/scripts/check-sql.js`
 - Modify: `server/package.json`, `.github/workflows/deploy.yml`
 
-- [ ] **Step 1: Install PGlite, an in-memory Postgres**
+- [x] **Step 1: Install PGlite, an in-memory Postgres**
 
 ```bash
 cd server && npm install --save-dev @electric-sql/pglite@^0.6.4
@@ -59,7 +59,7 @@ cd server && npm install --save-dev @electric-sql/pglite@^0.6.4
 
 Expected: `@electric-sql/pglite` appears under `devDependencies`.
 
-- [ ] **Step 2: Add the runner**
+- [x] **Step 2: Add the runner**
 
 Create `server/scripts/check-sql.js`:
 
@@ -107,7 +107,7 @@ await db.close();
 
 Don't name it `test-*.js`: `node --test` would run it as a unit test.
 
-- [ ] **Step 3: Add the script**
+- [x] **Step 3: Add the script**
 
 In `server/package.json`, add this as the last entry of `scripts`:
 
@@ -115,7 +115,7 @@ In `server/package.json`, add this as the last entry of `scripts`:
 "test:sql": "node scripts/check-sql.js"
 ```
 
-- [ ] **Step 4: Run it on the current schema**
+- [x] **Step 4: Run it on the current schema**
 
 ```bash
 cd server && npm run test:sql
@@ -123,7 +123,7 @@ cd server && npm run test:sql
 
 Expected: `ok` for `001_schema.sql`, `002_confirm_without_company.sql` and `tests/rules.sql`.
 
-- [ ] **Step 5: Run it in CI**
+- [x] **Step 5: Run it in CI**
 
 Apply to `.github/workflows/deploy.yml`:
 
@@ -140,7 +140,7 @@ Apply to `.github/workflows/deploy.yml`:
          run: |
 ```
 
-- [ ] **Step 6: Commit**
+- [x] **Step 6: Commit**
 
 ```bash
 git add server/scripts/check-sql.js server/package.json server/package-lock.json .github/workflows/deploy.yml
