@@ -1,6 +1,7 @@
 import { LogoutIcon } from '../components/Icons';
 import { useToast } from '../components/Toast';
 import { PageHead, Status } from '../components/ui';
+import { emailToUsername } from '../lib/advisorLogin';
 import { api } from '../lib/api';
 import { useAuth } from '../lib/auth';
 import { SIGN_OUT_FAILED } from '../lib/errors';
@@ -24,12 +25,13 @@ export default function ProfilePage() {
   const { me, profile, signOut } = useAuth();
   const toast = useToast();
   const advisor = profile.role === 'ADVISOR';
+  const username = emailToUsername(profile.email);
   return (
     <div className="wrap">
       <PageHead title={profile.full_name || me?.googleName || profile.email} sub={advisor ? 'อาจารย์ที่ปรึกษา' : 'นักศึกษา'} />
       <dl className="rows max-w-3xl border-y border-line">
         {!advisor && <Row label="รหัสนักศึกษา"><span className="tabular-nums">{profile.student_id}</span></Row>}
-        <Row label="อีเมล">{profile.email}</Row>
+        {username ? <Row label="ชื่อผู้ใช้">{username}</Row> : <Row label="อีเมล">{profile.email}</Row>}
         {!advisor && <Row label="สถานะปัจจุบัน"><StudentStatus profile={profile} /></Row>}
         {!advisor && <Row label="เข้าร่วมเมื่อ">{formatThaiDate(profile.created_at)}</Row>}
       </dl>

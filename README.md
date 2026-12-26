@@ -45,6 +45,10 @@ cmm-internship/
    values ('ADVISOR', 'อ.ชื่อ นามสกุล', 'advisor@kmutt.ac.th');
    ```
    Advisor emails can be on any domain. They are allowed in because they are pre-registered.
+4. Optional: a username and password for advisors, used at `/advisor`. The account's email is `<username>@cmm27.cmm.works` (no mail is sent to it).
+   - **Authentication → Users → Add user → Create new user**: that email, the password, and **Auto Confirm User** on.
+   - Register the same email as an advisor with the SQL in step 3.
+   - Never write the password in this repository. Keep **Confirm email** on in the Email provider, or anyone could sign up with someone else's address.
 
 ### 2. Google sign-in
 

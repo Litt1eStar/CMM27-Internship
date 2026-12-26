@@ -1,6 +1,7 @@
 import { Suspense, lazy } from 'react';
-import { Navigate, Route, Routes } from 'react-router';
+import { Navigate, Route, Routes, useLocation } from 'react-router';
 import { useAuth } from './lib/auth';
+import { ADVISOR_BASE, inAdvisorSection } from './lib/section';
 import { FavoritesProvider } from './lib/useFavorites';
 import AppFrame from './components/AppFrame';
 import LoadBoundary from './components/LoadBoundary';
@@ -21,24 +22,31 @@ const StudentDetailPage = lazy(async () => ({ default: (await advisorPages()).St
 
 export default function App() {
   const { state, profile } = useAuth();
+  const { pathname } = useLocation();
 
   if (state === 'loading') return <Splash />;
   if (state === 'offline') return <OfflinePage />;
-  if (state === 'signedOut') return <LoginPage />;
+  if (state === 'signedOut') {
+    if (!inAdvisorSection(pathname)) return <LoginPage />;
+    // Signing in always opens the dashboard, whichever page the last session ended on.
+    return pathname === ADVISOR_BASE ? <LoginPage advisor /> : <Navigate to={ADVISOR_BASE} replace />;
+  }
   if (state === 'needsLink') return <LinkStudentPage />;
 
   const advisor = profile.role === 'ADVISOR';
+  const home = advisor ? ADVISOR_BASE : '/';
   const routes = (
     <Routes>
-      <Route element={<AppFrame advisor={advisor} />}>
-        <Route path="/" element={advisor ? <AdvisorHomePage /> : <StudentHomePage />} />
-        <Route path="/companies" element={<DirectoryPage />} />
-        <Route path="/companies/:id" element={<CompanyPage />} />
-        {advisor && <Route path="/students/:id" element={<StudentDetailPage />} />}
-        {!advisor && <Route path="/favorites" element={<FavoritesPage />} />}
-        <Route path="/me" element={<ProfilePage />} />
-        <Route path="*" element={<Navigate to="/" replace />} />
+      <Route path={home} element={<AppFrame advisor={advisor} />}>
+        <Route index element={advisor ? <AdvisorHomePage /> : <StudentHomePage />} />
+        <Route path="companies" element={<DirectoryPage />} />
+        <Route path="companies/:id" element={<CompanyPage />} />
+        {advisor && <Route path="students/:id" element={<StudentDetailPage />} />}
+        {!advisor && <Route path="favorites" element={<FavoritesPage />} />}
+        <Route path="me" element={<ProfilePage />} />
       </Route>
+      {/* Unknown pages, and the other role's section. */}
+      <Route path="*" element={<Navigate to={home} replace />} />
     </Routes>
   );
   return <LoadBoundary fallback={<LoadFailedPage />}><ToastProvider>{advisor ? <Suspense fallback={<Splash />}>{routes}</Suspense> : <FavoritesProvider>{routes}</FavoritesProvider>}</ToastProvider></LoadBoundary>;

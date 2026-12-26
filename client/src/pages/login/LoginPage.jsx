@@ -4,6 +4,7 @@ import { useAuth } from '../../lib/auth';
 import { STUDENT_EMAIL_DOMAIN, signInWithGoogle } from '../../lib/supabase';
 import { reducedMotion } from '../../lib/useEntrance';
 import GatePreview from '../GatePreview';
+import AdvisorForm from './AdvisorForm';
 import { JOBS } from './jobs';
 
 // The page works without the scenes: they arrive after it is on screen, and may fail to.
@@ -31,12 +32,11 @@ function useJobs() {
   return { job: JOBS[at.now], before: JOBS[at.before], playing, setPlaying, pick: (n) => { setPlaying(false); show(n); } };
 }
 
-export default function LoginPage() {
+/** The Google button, with what went wrong last time. */
+function GoogleSignIn({ job }) {
   const { error } = useAuth();
   const [busy, setBusy] = useState(false);
   const [failed, setFailed] = useState(false);
-  const { job, before, playing, setPlaying, pick } = useJobs();
-
   async function signIn() {
     setBusy(true);
     setFailed(false);
@@ -47,6 +47,26 @@ export default function LoginPage() {
     }
   }
 
+  return (
+    <>
+      {failed && <ErrorNote>เปิดหน้าเข้าสู่ระบบของ Google ไม่ได้ ลองใหม่อีกครั้ง</ErrorNote>}
+      {error && !failed && (
+        <ErrorNote>
+          {error.message}
+          {error.code === 'DOMAIN_NOT_ALLOWED' && error.email && <div className="text-sm">คุณใช้ {error.email}</div>}
+        </ErrorNote>
+      )}
+      <div className="relative grid">
+        <Suspense>{job.id === 'game' && <Runner />}</Suspense>
+        <button type="button" onClick={signIn} disabled={busy} className="btn job-button min-h-14 text-lg">{busy ? 'กำลังเปิด Google' : 'เข้าสู่ระบบด้วย Google'}</button>
+      </div>
+    </>
+  );
+}
+
+/** Students sign in with Google at /, advisors with a username and password at /advisor. */
+export default function LoginPage({ advisor = false }) {
+  const { job, before, playing, setPlaying, pick } = useJobs();
   return (
     <div className="job-gate relative isolate flex min-h-dvh flex-col overflow-hidden lg:grid lg:grid-cols-[1fr_1.08fr]"
       style={{ '--bg': job.bg, '--fg': job.fg, '--btn': job.btn, '--on': job.on, background: before.bg }}>
@@ -64,21 +84,12 @@ export default function LoginPage() {
               <span className="job-word"><Suspense fallback={<PlainWord job={job} />}><Word key={job.id} job={job} /></Suspense></span>
             </span>
           </h1>
-          <p className="mx-auto mt-3 max-w-[22em] text-[17px] text-balance lg:mx-0 lg:max-w-[26em] lg:text-xl">ติดตามการเตรียมตัวฝึกงาน และดูรีวิวบริษัทจากรุ่นพี่ที่เคยฝึกจริง</p>
+          <p className="mx-auto mt-3 max-w-[22em] text-[17px] text-balance lg:mx-0 lg:max-w-[26em] lg:text-xl">{advisor ? 'สำหรับอาจารย์ที่ปรึกษา ติดตามความคืบหน้าการฝึกงานของนักศึกษา' : 'ติดตามการเตรียมตัวฝึกงาน และดูรีวิวบริษัทจากรุ่นพี่ที่เคยฝึกจริง'}</p>
           <div className="mx-auto mt-9 flex w-full max-w-md flex-col gap-4 text-left lg:mx-0">
-            {failed && <ErrorNote>เปิดหน้าเข้าสู่ระบบของ Google ไม่ได้ ลองใหม่อีกครั้ง</ErrorNote>}
-            {error && !failed && (
-              <ErrorNote>
-                {error.message}
-                {error.code === 'DOMAIN_NOT_ALLOWED' && error.email && <div className="text-sm">คุณใช้ {error.email}</div>}
-              </ErrorNote>
-            )}
-            <div className="relative grid">
-              <Suspense>{job.id === 'game' && <Runner />}</Suspense>
-              <button type="button" onClick={signIn} disabled={busy} className="btn job-button min-h-14 text-lg">{busy ? 'กำลังเปิด Google' : 'เข้าสู่ระบบด้วย Google'}</button>
-            </div>
+            {/* The scenes stop while someone types, so the colours don't change under them. */}
+            {advisor ? <div onFocus={() => setPlaying(false)}><AdvisorForm /></div> : <GoogleSignIn job={job} />}
           </div>
-          <p className="mt-3 text-[15px]">นักศึกษาใช้อีเมล @{STUDENT_EMAIL_DOMAIN}</p>
+          {!advisor && <p className="mt-3 text-[15px]">นักศึกษาใช้อีเมล @{STUDENT_EMAIL_DOMAIN}</p>}
         </div>
         <div className="job-slot"><Suspense><Art key={job.id} job={job} place="bottom" /></Suspense></div>
         <div className="min-h-12"><Suspense><Picker job={job} playing={playing} ms={SCENE_MS} onPick={pick} onPlay={setPlaying} /></Suspense></div>

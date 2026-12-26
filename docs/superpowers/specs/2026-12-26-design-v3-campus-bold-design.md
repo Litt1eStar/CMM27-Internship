@@ -270,3 +270,12 @@ sign-in page and its movement rule; the link-ID and "can't connect" pages stay p
   fade. Taps still work while a page arrives. All of it is off with reduced motion.
 - On company and student pages, the "กลับ" button stays at the top of the screen while the page scrolls. It is one
   button: once it sticks, it glides to the top right and a dark shape grows in behind it.
+
+## Amendment (2026-12-26): the advisor section
+
+- Advisors' pages live under `/advisor` (dashboard, `/advisor/companies`, `/advisor/students/:id`, `/advisor/me`). Each role
+  is sent to its own home when it opens the other's pages. The API still decides who may read what.
+- `/advisor` has the same animated sign-in page with a username and password. The scenes stop once someone starts typing.
+  Signing in always opens the dashboard. Advisors registered with a Google email can still sign in at `/`.
+- The username is a Supabase account behind the scenes (`client/src/lib/advisorLogin.js`). Advisors share it, so signing out
+  affects only that device.

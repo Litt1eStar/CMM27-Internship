@@ -6,6 +6,9 @@ import { saveProfile, savedProfile } from './savedProfile';
 import { endsSession, isAuthOutage } from './session';
 import { clearData } from './useData';
 
+// Advisors share one account: signing out must not sign the others out too, which is Supabase's default.
+const THIS_DEVICE = { scope: 'local' };
+
 export const AuthContext = createContext(null);
 
 /**
@@ -56,7 +59,7 @@ export function AuthProvider({ children }) {
       if (endsSession(err)) {
         setError({ code: err.code, message: errorText(err), email: session.user?.email ?? null });
         saveProfile(null);
-        await supabase.auth.signOut();
+        await supabase.auth.signOut(THIS_DEVICE);
         reset('signedOut');
       } else if (!checked.current || loadedFor.current !== session.user.id) {
         reset('offline');
@@ -80,7 +83,7 @@ export function AuthProvider({ children }) {
   }, [loadMe, refresh]);
 
   // Offline with an expired token, Supabase can't sign out: true means it failed and the user should be told.
-  const signOut = useCallback(async () => Boolean((await supabase.auth.signOut()).error), []);
+  const signOut = useCallback(async () => Boolean((await supabase.auth.signOut(THIS_DEVICE)).error), []);
 
   return (
     <AuthContext.Provider value={{ state, me, profile: me?.profile, error, refresh, signOut }}>

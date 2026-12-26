@@ -342,6 +342,10 @@
   .job-wipe {
     animation: wipe 0.7s cubic-bezier(0.4, 0, 0.2, 1);
   }
+  .job-gate .field:focus {
+    border-color: var(--fg);
+    outline: 3px solid var(--fg);
+  }
   .job-button {
     background: var(--btn);
     color: var(--on);

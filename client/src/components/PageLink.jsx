@@ -1,18 +1,27 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router';
+import { useAuth } from '../lib/auth';
+import { withBase, withoutBase } from '../lib/section';
 import { navigateWithTransition } from '../lib/transitions';
+
+/** Turns a path like '/companies' into the address in the user's own section. */
+function useAddress() {
+  const { profile } = useAuth();
+  return (to) => withBase(to, profile?.role === 'ADVISOR');
+}
 
 /** A normal link whose plain clicks animate the page change. onGo runs just before. */
 export default function PageLink({ to, order, onGo, ...props }) {
   const navigate = useNavigate();
-  const { pathname } = useLocation();
+  const address = useAddress();
+  const pathname = withoutBase(useLocation().pathname);
   function go(e) {
     if (e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
     e.preventDefault();
     onGo?.(e);
-    if (to !== pathname) navigateWithTransition(navigate, to, { from: pathname, order });
+    if (to !== pathname) navigateWithTransition(() => navigate(address(to)), to, { from: pathname, order });
   }
-  return <Link to={to} onClick={go} {...props} />;
+  return <Link to={address(to)} onClick={go} {...props} />;
 }
 
 /**
@@ -21,6 +30,7 @@ export default function PageLink({ to, order, onGo, ...props }) {
  */
 export function BackLink({ to }) {
   const navigate = useNavigate();
+  const address = useAddress();
   const start = useRef(null); // where the button sits before it sticks
   const [floating, setFloating] = useState(false);
   useEffect(() => {
@@ -34,7 +44,7 @@ export function BackLink({ to }) {
       <div ref={start} className="h-px" />
       <div className="back-bar">
         <button type="button" className={`back ${floating ? 'floating' : ''}`}
-          onClick={() => navigateWithTransition(navigate, window.history.state?.idx > 0 ? -1 : to)}>
+          onClick={() => navigateWithTransition(navigate, window.history.state?.idx > 0 ? -1 : address(to))}>
           <BackArrow />กลับ
         </button>
       </div>
