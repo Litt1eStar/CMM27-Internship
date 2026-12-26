@@ -1,10 +1,11 @@
-import { createContext, useCallback, useContext, useEffect, useState } from 'react';
+import { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react';
 import { useToast } from '../components/Toast';
 import { api } from './api';
 import { errorText } from './errors';
-import { createFavorites } from './favorites';
+import { createFavorites, withIds } from './favorites';
 import { haptic } from './feedback';
 import { flyToFavorites } from './flyToFavorites';
+import { peekData, primeData } from './useData';
 
 // null for advisors, who have no favourites.
 const FavoritesContext = createContext(null);
@@ -13,19 +14,32 @@ export const useFavorites = () => useContext(FavoritesContext);
 /** ids: Set of saved company IDs, or null until loaded. */
 export function FavoritesProvider({ children }) {
   const toast = useToast();
-  const [ids, setIds] = useState(null);
+  const [initial] = useState(() => peekData('favorites')?.map((c) => c.id));
+  const [ids, setIds] = useState(() => (initial ? new Set(initial) : null));
   const [store] = useState(() =>
     createFavorites({
       save: api.saveFavorite,
       remove: api.removeFavorite,
-      onChange: setIds,
+      initial,
+      onChange(next) {
+        setIds(next);
+        // The list kept for the next page, or the next visit, changes too.
+        const list = peekData('favorites');
+        if (list) primeData('favorites', withIds(list, next, peekData('companies?')));
+      },
       onError: (err) => toast(errorText(err), { error: true }),
     })
   );
-  const load = useCallback(async () => {
-    const res = await api.favorites();
-    store.load(res.data.map((c) => c.id));
-    return res;
+  // Pages that need the list at the same time share one request.
+  const running = useRef(null);
+  const load = useCallback(() => {
+    running.current ??= (async () => {
+      const asked = store.now();
+      const { data } = await api.favorites();
+      store.load(data.map((c) => c.id), asked);
+      return { data: data.filter((c) => store.has(c.id)) }; // one may have been removed meanwhile
+    })().finally(() => { running.current = null; });
+    return running.current;
   }, [store]);
 
   useEffect(() => {

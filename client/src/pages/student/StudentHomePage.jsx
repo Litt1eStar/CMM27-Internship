@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import Drawing from '../../components/Drawing';
 import MovingList from '../../components/MovingList';
 import PageLink from '../../components/PageLink';
@@ -13,7 +13,7 @@ import { companyMove } from '../../lib/companyMove';
 import { firstName, formatThaiDate } from '../../lib/format';
 import { ACTIONS, headline, nextActions, stepsDone, stepsFor } from '../../lib/status';
 import { eventTime } from '../../lib/timeline';
-import { useData } from '../../lib/useData';
+import { prefetchData, useData } from '../../lib/useData';
 import { reducedMotion, useEntrance } from '../../lib/useEntrance';
 import { useFavorites } from '../../lib/useFavorites';
 import { CompanyCard } from '../companies/CompanyRow';
@@ -138,7 +138,7 @@ const MyHistory = ({ events, name, loading }) => (
 function NewCompany({ company: c, still }) {
   const move = companyMove(c);
   return (
-    <li data-id={c.id} className="row picture-hover flex items-center gap-4 py-3">
+    <li data-id={c.id} {...move.early} className="row picture-hover flex items-center gap-4 py-3">
       <span data-move="box" style={still ? undefined : move.box} className="picture-box h-[66px] w-[88px] flex-none"><TypePicture type={c.business_type} id={c.id} data-move="mark" style={still ? undefined : move.mark} /></span>
       <div className="min-w-0 leading-snug">
         <PageLink to={`/companies/${c.id}`} onGo={move.open} className="row-link font-medium break-words"><span data-move="name" className="inline-block max-w-full" style={still ? undefined : move.name}>{c.name}</span></PageLink>
@@ -190,7 +190,11 @@ export default function StudentHomePage() {
     if (done === 'CONFIRM') setTimeout(() => setConfirmed(true), reducedMotion() ? 0 : 900);
   }
 
-  const ready = progress.data && timeline.data;
+  const ready = Boolean(progress.data && timeline.data);
+  // The list of companies is already loading for this page; with the types, the company page opens complete.
+  useEffect(() => {
+    if (ready) prefetchData('types', api.businessTypes);
+  }, [ready]);
   const error = progress.error || timeline.error;
   const events = timeline.data ?? [];
   return (

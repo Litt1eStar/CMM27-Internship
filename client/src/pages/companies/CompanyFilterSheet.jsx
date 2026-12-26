@@ -2,13 +2,12 @@ import { useState } from 'react';
 import FilterGroup from '../../components/FilterGroup';
 import Sheet from '../../components/Sheet';
 import { ErrorNote, Loading } from '../../components/ui';
-import { api } from '../../lib/api';
-import { SOURCES, directoryQuery, toSearch } from '../../lib/companies';
-import { useCount } from '../../lib/useCount';
+import { SOURCES, filterCompanies } from '../../lib/companies';
 
-export default function CompanyFilterSheet({ filters, types, onApply, onClose }) {
+/** `companies`: all of them, to count the results; undefined until loaded. */
+export default function CompanyFilterSheet({ companies, filters, types, onApply, onClose }) {
   const [draft, setDraft] = useState(filters);
-  const count = useCount(toSearch(draft), () => api.companies(directoryQuery(draft)));
+  const count = companies ? filterCompanies(companies, draft).length : null;
   const toggle = (id) => setDraft((d) => ({ ...d, types: d.types.includes(id) ? d.types.filter((x) => x !== id) : [...d.types, id] }));
 
   return (

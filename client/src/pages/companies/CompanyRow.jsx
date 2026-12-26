@@ -53,7 +53,7 @@ export default function CompanyRow({ company: c, q }) {
   const move = companyMove(c);
   const positions = positionsText(c.positions, q);
   return (
-    <li data-id={c.id} className="row picture-hover grid grid-cols-[76px_1fr_44px] items-start gap-x-4 py-4 md:grid-cols-[104px_1.2fr_1.4fr_120px_44px] md:items-center md:gap-x-5 wide:min-h-32 wide:grid-cols-[minmax(0,1fr)_auto_44px] wide:content-center wide:gap-y-1 wide:pr-3.5 wide:pl-[190px]">
+    <li data-id={c.id} {...move.early} className="row picture-hover grid grid-cols-[76px_1fr_44px] items-start gap-x-4 py-4 md:grid-cols-[104px_1.2fr_1.4fr_120px_44px] md:items-center md:gap-x-5 wide:min-h-32 wide:grid-cols-[minmax(0,1fr)_auto_44px] wide:content-center wide:gap-y-1 wide:pr-3.5 wide:pl-[190px]">
       <span data-move="box" style={move.box} className="picture-box h-16 max-md:row-span-3 md:h-[78px] wide:absolute wide:inset-y-0 wide:left-0 wide:h-auto wide:w-42 wide:rounded-l-[7px]"><TypePicture type={c.business_type} id={c.id} data-move="mark" style={move.mark} /></span>
       <div className="min-w-0 leading-snug">
         <Name company={c} move={move} q={q} className="text-[17px]" />
@@ -70,7 +70,7 @@ export default function CompanyRow({ company: c, q }) {
 export function CompanyCard({ company: c, still = false }) {
   const move = companyMove(c, { still });
   return (
-    <li data-id={c.id} className="picture-hover relative min-w-0 leading-snug">
+    <li data-id={c.id} {...move.early} className="picture-hover relative min-w-0 leading-snug">
       <div data-move="box" style={move.box} className="picture-box mb-3 aspect-4/3"><TypePicture type={c.business_type} id={c.id} data-move="mark" style={move.mark} /></div>
       <span className="absolute top-1.5 right-1.5 rounded-full bg-white"><FavoriteButton company={c} /></span>
       <Name company={c} move={move} className="text-[17px]" />

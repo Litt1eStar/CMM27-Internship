@@ -75,6 +75,9 @@ cd client && npm run build
   run against the live database.
 - Never commit `.env` / `.env.*` (except `.env.example`), `*.csv`, `import-report.json` or
   `cmm_deploy_key`. They hold secrets or student data.
+- `server/src/lib/directory.js` keeps the company list in memory. Any new route that changes companies or reviews must call
+  `directory.clear()`, and anything sent from the list must go through `forViewer()`.
+- `client/src/lib/savedData.js` lists what is kept in a student's browser. Never add reviews, or anything from the advisor pages.
 - The client calls the API with relative `/api/...` paths. Don't reintroduce a hostname in the build.
 
 ## Conventions

@@ -13,7 +13,7 @@ export const SOURCE_LABEL = Object.fromEntries(SOURCES.map((s) => [s.value, s.la
 
 export const EMPTY_FILTERS = { q: '', mode: 'ALL', types: [], source: 'ALL', paid: false, recommended: false };
 
-/** Filters → API query, and also the page's own URL. Empty values are left out. */
+/** Filters → the page's own URL, with the names the API uses. Empty values are left out. */
 export function directoryQuery(f) {
   return {
     q: f.q.trim() || undefined,
@@ -23,6 +23,19 @@ export function directoryQuery(f) {
     paid: f.paid ? 'true' : undefined,
     recommended: f.recommended ? 'true' : undefined,
   };
+}
+
+/** The companies that pass the filters: the same rules as GET /api/companies, on a list that is already here. */
+export function filterCompanies(companies, f) {
+  const q = f.q.trim().toLowerCase();
+  return companies.filter((c) =>
+    (!f.types.length || f.types.includes(c.business_type_id)) &&
+    (f.mode === 'ALL' || c.work_mode === f.mode) &&
+    (f.source === 'ALL' || c.source_type === f.source) &&
+    (!f.paid || c.is_paid) &&
+    (!f.recommended || c.is_recommended) &&
+    (!q || [c.name, ...(c.positions ?? [])].some((s) => s.toLowerCase().includes(q)))
+  );
 }
 
 const oneOf = (value, options) => (options.some((o) => o.value === value) ? value : 'ALL');

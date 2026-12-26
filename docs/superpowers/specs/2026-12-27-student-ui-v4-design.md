@@ -49,6 +49,10 @@ Everything else in v3 still applies: API rules, privacy of reviews and favourite
 - **Movement:** the desk folds into the line at the top when leaving home and opens on return; a company's picture box grows into the
   company header; a saved company's picture flies to the favourites tab; the menu line slides between tabs. Each page change takes
   about 0.4 s. All of it is off with reduced motion.
+- **Big screens (students and advisors):** the content grows from 1,120px to 1,600px from a 1440px screen, and to about 2,100px from
+  2200px. Companies become cards lying on their side, with the picture along the left edge: 2 columns, then 3. Smaller laptops and phones
+  keep the list. Tall picture cards were rejected for the list, because one type is 40% of the companies; favourites keep them.
+  Reviews and the profile keep a narrow text width. Nothing decorative at the sides.
 - **Profile (students):** their ID card. It says STUDENT, and INTERN after the internship is confirmed.
 
 ## Pictures
@@ -60,3 +64,17 @@ fails when a type has no picture.
 
 `GET /api/companies` and `GET /api/me/favorites` add `positions`: the distinct positions from **visible** reviews, oldest review first.
 Hidden reviews never count, for advisors too. No database change.
+
+## Speed
+
+- **One list:** the browser loads all companies once; search, filters, sorting and the filter count work on that list. The rules are the same
+  as `GET /api/companies`, which still filters for other callers.
+- **Server memory:** the company list is kept for up to a minute (`server/src/lib/directory.js`) and dropped when a company or a review
+  is changed through the API. Changes made elsewhere, like the survey import, show within a minute. It holds notes students may not see, so
+  everything sent goes through `forViewer()`.
+- **Last data (students only):** progress, history, favourites, types and companies are kept in the student's own browser, so the site
+  opens with them while they load again. Erased at sign-out, when someone else signs in, and by a new release. Never for advisors, whose
+  pages are about other people. Never reviews.
+- **Early loading:** pointing at or touching a company starts loading its reviews.
+- Measured and rejected: a separate download for the login page. It saved 19 KB but added a step, and the login page opened later.
+- No offline mode, and no change to the database.

@@ -1,5 +1,5 @@
 import { expect, test, vi } from 'vitest';
-import { createFavorites } from './favorites';
+import { createFavorites, withIds } from './favorites';
 
 function setup(over = {}) {
   let ids;
@@ -52,4 +52,26 @@ test('a list that loads during a save keeps the unsaved change', async () => {
   favs.load(['c1', 'c3']);
   await pending;
   expect(ids().sort()).toEqual(['c2', 'c3']);
+});
+
+test('a list asked for before a change does not undo it', async () => {
+  const { favs, ids } = setup();
+  const asked = favs.now();
+  await favs.toggle('c2');
+  await favs.toggle('c1');
+  favs.load(['c1'], asked);
+  expect(ids()).toEqual(['c2']);
+  favs.load(['c1', 'c4'], favs.now()); // asked for afterwards: the list is right
+  expect(ids()).toEqual(['c1', 'c4']);
+});
+
+test('starts with what the last visit saw', () => {
+  const favs = createFavorites({ initial: ['c1'], onChange: () => {} });
+  expect([favs.has('c1'), favs.has('c2')]).toEqual([true, false]);
+});
+
+test('the kept list follows changes', () => {
+  const [a, b, c] = ['a', 'b', 'c'].map((id) => ({ id }));
+  expect(withIds([a, b], new Set(['b', 'c']), [a, b, c])).toEqual([c, b]);
+  expect(withIds([a], new Set(['a', 'x']))).toEqual([a]);
 });

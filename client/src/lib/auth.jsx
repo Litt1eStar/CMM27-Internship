@@ -4,7 +4,7 @@ import { api } from './api';
 import { errorText } from './errors';
 import { saveProfile, savedProfile } from './savedProfile';
 import { endsSession, isAuthOutage } from './session';
-import { clearData } from './useData';
+import { clearData, openSavedData } from './useData';
 
 // Advisors share one account: signing out must not sign the others out too, which is Supabase's default.
 const THIS_DEVICE = { scope: 'local' };
@@ -34,6 +34,7 @@ export function AuthProvider({ children }) {
     if (!session) {
       if (isAuthOutage(sessionError)) setState((s) => (s === 'ready' || s === 'needsLink' ? s : 'offline'));
       else {
+        clearData(); // first, so nothing is saved again
         saveProfile(null);
         reset('signedOut');
       }
@@ -43,6 +44,7 @@ export function AuthProvider({ children }) {
     started.current = true;
     if (saved) {
       loadedFor.current = session.user.id;
+      if (saved.profile.role === 'STUDENT') openSavedData(session.user.id);
       setMe(saved);
       setState('ready');
     }
@@ -52,12 +54,14 @@ export function AuthProvider({ children }) {
       loadedFor.current = session.user.id;
       checked.current = true;
       saveProfile(session.user.id, data);
+      if (data.profile?.role === 'STUDENT') openSavedData(session.user.id);
       setMe(data);
       setError(null);
       setState(data.needsLink ? 'needsLink' : 'ready');
     } catch (err) {
       if (endsSession(err)) {
         setError({ code: err.code, message: errorText(err), email: session.user?.email ?? null });
+        clearData();
         saveProfile(null);
         await supabase.auth.signOut(THIS_DEVICE);
         reset('signedOut');
