@@ -14,7 +14,7 @@ export function FavoriteButton({ company, wide = false }) {
   if (!favorites) return null;
   const saved = favorites.ids?.has(company.id) ?? false;
   const props = {
-    type: 'button', 'aria-pressed': saved, disabled: !favorites.ids, onClick: () => { setTapped(true); favorites.toggle(company.id); },
+    type: 'button', 'aria-pressed': saved, disabled: !favorites.ids, onClick: (e) => { setTapped(true); favorites.toggle(company.id, e.currentTarget); },
   };
   const heart = <span className={saved && tapped ? 'pop' : ''}><HeartIcon filled={saved} size={wide ? 20 : 22} /></span>;
   if (wide) {
@@ -50,7 +50,7 @@ export default function CompanyRow({ company: c }) {
   const positions = positionsText(c.positions);
   return (
     <li data-id={c.id} className="row picture-hover grid grid-cols-[76px_1fr_44px] items-start gap-x-4 py-4 md:grid-cols-[104px_1.2fr_1.4fr_120px_44px] md:items-center md:gap-x-5">
-      <span data-move="mark" style={move.mark} className="picture-box h-16 max-md:row-span-3 md:h-[78px]"><TypePicture type={c.business_type} /></span>
+      <span data-move="box" style={move.box} className="picture-box h-16 max-md:row-span-3 md:h-[78px]"><TypePicture type={c.business_type} data-move="mark" style={move.mark} /></span>
       <div className="min-w-0 leading-snug">
         <Name company={c} move={move} className="text-[17px]" />
         <div className="hint">{c.business_type}, {MODE_LABEL[c.work_mode]}</div>
@@ -67,7 +67,7 @@ export function CompanyCard({ company: c }) {
   const move = companyMove(c);
   return (
     <li data-id={c.id} className="picture-hover relative min-w-0 leading-snug">
-      <div data-move="mark" style={move.mark} className="picture-box mb-3 aspect-4/3"><TypePicture type={c.business_type} /></div>
+      <div data-move="box" style={move.box} className="picture-box mb-3 aspect-4/3"><TypePicture type={c.business_type} data-move="mark" style={move.mark} /></div>
       <span className="absolute top-1.5 right-1.5 rounded-full bg-white"><FavoriteButton company={c} /></span>
       <Name company={c} move={move} className="text-[17px]" />
       <div className="hint mt-0.5">{c.business_type}, {MODE_LABEL[c.work_mode]}</div>

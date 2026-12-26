@@ -10,7 +10,9 @@ export function useListTop(filters) {
   useEffect(() => {
     if (before.current === filters) return;
     before.current = filters;
-    if (ref.current.getBoundingClientRect().top < 0) ref.current.scrollIntoView();
+    // The page scrolls to just below the fixed navigation.
+    const nav = parseFloat(getComputedStyle(document.documentElement).scrollPaddingTop) || 0;
+    if (ref.current.getBoundingClientRect().top < nav) ref.current.scrollIntoView();
   }, [filters]);
   return ref;
 }

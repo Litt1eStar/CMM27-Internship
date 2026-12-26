@@ -5,13 +5,13 @@ import Paper from '../../components/Paper';
 import { RollingSteps } from '../../components/Progress';
 import { useToast } from '../../components/Toast';
 import TypePicture from '../../components/TypePicture';
-import { ErrorNote, Loading, SkeletonCards, SkeletonCompanies } from '../../components/ui';
+import { ErrorNote, Loading, SkeletonCards, SkeletonCompanies, SkeletonRows, Timeline } from '../../components/ui';
 import { api } from '../../lib/api';
 import { newest } from '../../lib/companies';
 import { companyMove } from '../../lib/companyMove';
 import { firstName, formatThaiDate } from '../../lib/format';
 import { ACTIONS, headline, nextActions, stepsDone, stepsFor } from '../../lib/status';
-import { eventTime } from '../../lib/timeline';
+import { eventTime, eventView } from '../../lib/timeline';
 import { useData } from '../../lib/useData';
 import { reducedMotion, useEntrance } from '../../lib/useEntrance';
 import { useFavorites } from '../../lib/useFavorites';
@@ -50,7 +50,7 @@ function Desk({ progress, events, loading, saving, onAction }) {
   const [title, sub] = progress ? headline(progress) : ['', ''];
   const name = firstName(progress?.full_name);
   return (
-    <section className="on-brand relative -mt-px overflow-hidden bg-brand text-white">
+    <section id="desk" style={{ viewTransitionName: 'cover' }} className="on-brand relative -mt-px overflow-hidden bg-brand text-white">
       <div className="wrap pt-6 md:pt-10">
         {!progress && (
           <>
@@ -106,18 +106,30 @@ function MyFavorites({ data, error, reload }) {
       <SectionHead title="รายการโปรดของฉัน" to="/favorites" />
       {error && !data && <ErrorNote onRetry={reload}>{error}</ErrorNote>}
       {!data && !error && <SkeletonCards className="cards shelf" />}
-      {data?.length === 0 && <p className="border-t border-line py-4 text-muted">กดรูปหัวใจที่บริษัทไหนก็ได้ แล้วบริษัทนั้นจะมาอยู่ที่นี่</p>}
-      {data?.length > 0 && <ul className="cards shelf no-scrollbar">{data.slice(0, SHOWN).map((c) => <CompanyCard key={c.id} company={c} />)}</ul>}
+      {data?.length === 0 && <p className="arrive border-t border-line py-4 text-muted">กดรูปหัวใจที่บริษัทไหนก็ได้ แล้วบริษัทนั้นจะมาอยู่ที่นี่</p>}
+      {data && (
+        <MovingList lively ids={data.map((c) => c.id)} className="cards shelf no-scrollbar">
+          {data.map((c) => <CompanyCard key={c.id} company={c} />)}
+        </MovingList>
+      )}
     </section>
   );
 }
+
+/** Phones only, in place of the newest companies: every step with its full date and time. */
+const MyHistory = ({ events, loading }) => (
+  <section className="md:hidden">
+    <h2 className="h-section mb-4">ประวัติของฉัน</h2>
+    {events ? <Timeline items={events.map((e) => eventView(e))} /> : loading && <SkeletonRows count={3} />}
+  </section>
+);
 
 /** `still`: the company is also among the favourites above, and only one of them can move to its page. */
 function NewCompany({ company: c, still }) {
   const move = companyMove(c);
   return (
     <li data-id={c.id} className="row picture-hover flex items-center gap-4 py-3">
-      <span data-move="mark" style={still ? undefined : move.mark} className="picture-box h-[66px] w-[88px] flex-none"><TypePicture type={c.business_type} /></span>
+      <span data-move="box" style={still ? undefined : move.box} className="picture-box h-[66px] w-[88px] flex-none"><TypePicture type={c.business_type} data-move="mark" style={still ? undefined : move.mark} /></span>
       <div className="min-w-0 leading-snug">
         <PageLink to={`/companies/${c.id}`} onGo={move.open} className="row-link font-medium break-words"><span data-move="name" className="inline-block max-w-full" style={still ? undefined : move.name}>{c.name}</span></PageLink>
         <div className="hint">{c.business_type}</div>
@@ -131,7 +143,7 @@ function NewCompanies({ favorites }) {
   const enter = useEntrance('home', Boolean(data));
   const shown = data ? newest(data, 4) : [];
   return (
-    <section className="min-w-0">
+    <section className="min-w-0 max-md:hidden">
       <SectionHead title="บริษัทที่เพิ่มล่าสุด" to="/companies" />
       {error && !data && <ErrorNote onRetry={reload}>{error}</ErrorNote>}
       {!data && !error && <SkeletonCompanies count={4} short />}
@@ -148,7 +160,10 @@ function NewCompanies({ favorites }) {
 export default function StudentHomePage() {
   const progress = useData('progress', api.myProgress);
   const timeline = useData('timeline', api.myTimeline);
-  const favorites = useData('favorites', useFavorites().load);
+  const { load, saved } = useFavorites();
+  const favorites = useData('favorites', load);
+  // The next saved company takes the place of one that is removed.
+  const shown = saved(favorites.data)?.slice(0, SHOWN);
   const [action, setAction] = useState(null);
   const [saving, setSaving] = useState(false); // a step is recorded but the page still shows the old one
   const [confirmed, setConfirmed] = useState(false);
@@ -174,8 +189,9 @@ export default function StudentHomePage() {
       <div className="wrap pt-9 md:pt-12">
         {error && <div className="mb-8"><ErrorNote onRetry={reload}>{error}</ErrorNote></div>}
         <div className="grid items-start gap-x-14 gap-y-10 lg:grid-cols-[1.5fr_1fr]">
-          <MyFavorites data={favorites.data} error={favorites.error} reload={favorites.reload} />
-          <NewCompanies favorites={favorites.data?.slice(0, SHOWN) ?? []} />
+          <MyFavorites data={shown} error={favorites.error} reload={favorites.reload} />
+          <MyHistory events={ready ? events : null} loading={!error} />
+          <NewCompanies favorites={shown ?? []} />
         </div>
       </div>
       {action && <ActionSheet action={action} onClose={() => setAction(null)} onDone={onDone} />}

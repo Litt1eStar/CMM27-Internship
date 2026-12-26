@@ -52,7 +52,7 @@ export default function DirectoryPage() {
       </PageHead>
 
       <div ref={top} />
-      <div className="sticky top-0 z-20 -mx-4 border-b border-line bg-white px-4 py-3 md:mx-0 md:px-0">
+      <div className="sticky top-(--nav) z-20 -mx-4 border-b border-line bg-white px-4 py-3 md:mx-0 md:px-0">
         <div className="flex gap-2">
           <SearchField label="ค้นหาชื่อบริษัท" value={search} onChange={setSearch} />
           <button type="button" className="btn btn-line px-4" onClick={() => setSheet('filter')}><FilterIcon />ตัวกรอง<Count n={sheetFilterCount(filters)} /></button>

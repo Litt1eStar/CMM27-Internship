@@ -31,12 +31,17 @@ Everything else in v3 still applies: API rules, privacy of reviews and favourite
   to its own step, because Portfolio can be done before Resume. Not done: a dashed outline, sitting low. Available next:
   a little higher. Done: the real paper, slid up, with its date. The first name is on the resume and the ID card.
   On phones the papers share one short row, so the orange area leaves room for the rest of the page.
-  Below: up to 3 favourites as cards, and the 4 newest companies.
+  Below: up to 3 favourites as cards, and the 4 newest companies. Phones show the student's history instead of the newest companies.
 - **Company page (students and advisors):** peach header with the picture of the business type, then the numbers, then one story per
   senior. Liked and disliked sit side by side at the same size. Short answers are set large; long ones fold as before.
   Links to each senior's story when there are several. Answers without a letter or digit ("-") are left out.
 - **Company list (students and advisors):** picture, name, positions seniors had, rating, heart.
-- **Favourites:** picture cards.
+- **Favourites:** picture cards. A removed company leaves every list at once: its card shrinks away, the next ones hop into its place
+  one after another, and a message offers เลิกทำ (undo) for 6 seconds.
+- **Navigation:** always visible. From 768px it stays at the top: orange over the home page's desk, white after it.
+- **Movement:** the desk folds into the line at the top when leaving home and opens on return; a company's picture box grows into the
+  company header; a saved company's picture flies to the favourites tab; the menu line slides between tabs. Each page change takes
+  about 0.4 s. All of it is off with reduced motion.
 - **Profile (students):** their ID card. It says STUDENT, and INTERN after the internship is confirmed.
 
 ## Pictures

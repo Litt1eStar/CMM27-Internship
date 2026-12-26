@@ -26,11 +26,24 @@ test('shows the change at once and undoes it when the request fails', async () =
   expect(deps.onError).toHaveBeenCalledOnce();
 });
 
-test('ignores a second tap while saving', async () => {
-  const { favs, deps } = setup();
-  await Promise.all([favs.toggle('c2'), favs.toggle('c2')]);
+test('a quick undo is sent after the first request, never dropped', async () => {
+  let finish;
+  const { favs, deps, ids } = setup({ remove: vi.fn(() => new Promise((r) => { finish = r; })) });
+  const first = favs.toggle('c1');
+  favs.toggle('c1');
+  expect(ids()).toEqual(['c1']);
+  expect(deps.save).not.toHaveBeenCalled();
+  finish();
+  await first;
   expect(deps.save).toHaveBeenCalledOnce();
-  expect(deps.remove).not.toHaveBeenCalled();
+  expect([ids(), favs.has('c1')]).toEqual([['c1'], true]);
+});
+
+test('three quick taps end where the last one left it', async () => {
+  const { favs, deps, ids } = setup();
+  await Promise.all([favs.toggle('c2'), favs.toggle('c2'), favs.toggle('c2')]);
+  expect(ids()).toEqual(['c1', 'c2']);
+  expect([deps.save.mock.calls.length, deps.remove.mock.calls.length]).toEqual([1, 0]);
 });
 
 test('a list that loads during a save keeps the unsaved change', async () => {

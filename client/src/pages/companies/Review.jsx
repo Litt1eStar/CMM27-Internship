@@ -60,7 +60,7 @@ const NOTES = [
 
 function Answer({ label, Icon, text, large, className = '' }) {
   return (
-    <section data-answer className={`min-w-0 scroll-mt-16 ${className}`}>
+    <section data-answer className={`min-w-0 scroll-mt-4 ${className}`}>
       <h4 className="mb-2 flex items-center gap-2 text-[15px] font-medium text-brand-deep"><Icon size={18} />{label}</h4>
       <LongText label={label} large={large}>{text}</LongText>
     </section>
@@ -90,7 +90,7 @@ export default function Review({ review: r, alone, onToggleHidden }) {
   const large = quotes.every(([key]) => r[key].trim().length <= SHORT);
 
   return (
-    <article id={`review-${r.id}`} className="scroll-mt-16 not-first:border-t-4 not-first:border-ink not-first:pt-10">
+    <article id={`review-${r.id}`} className="scroll-mt-4 not-first:border-t-4 not-first:border-ink not-first:pt-10">
       {r.is_hidden && <p className="mb-1 font-medium text-danger">นักศึกษาไม่เห็นรีวิวนี้</p>}
       <h3 className="text-[27px] leading-tight font-semibold break-words text-balance md:text-[32px]">{name}</h3>
       {extra && <p className="mt-1 text-lg leading-snug text-muted">{extra}</p>}

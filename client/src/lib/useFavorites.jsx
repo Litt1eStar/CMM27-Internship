@@ -4,6 +4,7 @@ import { api } from './api';
 import { errorText } from './errors';
 import { createFavorites } from './favorites';
 import { haptic } from './feedback';
+import { flyToFavorites } from './flyToFavorites';
 
 // null for advisors, who have no favourites.
 const FavoritesContext = createContext(null);
@@ -31,9 +32,17 @@ export function FavoritesProvider({ children }) {
     load().catch(() => {}); // the favourites page shows the error and a retry
   }, [load]);
 
-  const toggle = (id) => {
+  /** `button`: the heart that was tapped, where the picture starts flying from. */
+  const toggle = (id, button) => {
     haptic('tick');
     store.toggle(id);
+    if (store.has(id)) {
+      if (button) flyToFavorites(button);
+    } else {
+      toast('เอาออกจากรายการโปรดแล้ว', { action: { label: 'เลิกทำ', run: () => store.has(id) || store.toggle(id) } });
+    }
   };
-  return <FavoritesContext.Provider value={{ ids, toggle, load }}>{children}</FavoritesContext.Provider>;
+  /** Only the companies that are still saved, so a removed one leaves every list at once. */
+  const saved = (companies) => (ids && companies ? companies.filter((c) => ids.has(c.id)) : companies);
+  return <FavoritesContext.Provider value={{ ids, toggle, load, saved }}>{children}</FavoritesContext.Provider>;
 }

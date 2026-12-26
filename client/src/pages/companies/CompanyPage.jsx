@@ -90,6 +90,9 @@ function StoryLinks({ reviews }) {
   );
 }
 
+/** The peach behind the header, from edge to edge. The picture's box grows into it. */
+const CompanyCover = () => <div aria-hidden="true" className="company-cover" style={{ viewTransitionName: 'company-cover' }} />;
+
 const SkeletonHead = () => (
   <Loading className="max-md:col-span-2 [&_.skeleton]:bg-white/60">
     <div className="skeleton h-10 w-3/5 md:h-14" /><div className="skeleton mt-4 h-5 w-2/5" /><div className="skeleton mt-7 h-12 w-48" />
@@ -123,15 +126,16 @@ export default function CompanyPage() {
       <div className="wrap isolate pt-3">
         <BackLink to="/companies" />
         {company.error && <ErrorNote onRetry={company.reload}>{company.error}</ErrorNote>}
-        {!c && !company.error && <><header className="company-head"><SkeletonHead /></header><SkeletonReviews /></>}
+        {!c && !company.error && <><header className="company-head"><CompanyCover /><SkeletonHead /></header><SkeletonReviews /></>}
         {c && (
           <>
             <header className="company-head">
+              <CompanyCover />
               <div className="min-w-0 md:max-w-[58%]">
                 <h1 style={{ viewTransitionName: 'company-name' }} className={`w-fit max-w-full leading-[1.22] font-semibold break-words text-balance ${c.name.length > 32 ? 'text-[21px] md:text-[40px]' : 'text-[28px] md:text-[52px]'}`}>{c.name}</h1>
                 <p className="mt-1.5 text-[15px] leading-snug text-balance md:mt-2 md:text-lg">{c.business_type}, {MODE_LABEL[c.work_mode]}, {SOURCE_LABEL[c.source_type]}</p>
               </div>
-              <div className="picture" style={{ viewTransitionName: 'company-mark' }}><TypePicture type={c.business_type} /></div>
+              <div className="picture"><TypePicture type={c.business_type} style={{ viewTransitionName: 'company-mark' }} /></div>
               <div className="flex flex-wrap gap-2.5 max-md:col-span-2 md:mt-6 md:gap-3">
                 <FavoriteButton company={c} wide />
                 {c.url && <a href={c.url} target="_blank" rel="noopener noreferrer" className="btn btn-line max-w-full min-w-0 max-md:flex-1"><span className="md:hidden">เว็บไซต์</span><span className="truncate max-md:hidden">{displayUrl(c.url)}</span><ExternalIcon size={18} /></a>}

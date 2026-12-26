@@ -32,17 +32,29 @@ export function BackLink({ to }) {
   const navigate = useNavigate();
   const address = useAddress();
   const start = useRef(null); // where the button sits before it sticks
+  const bar = useRef(null);
   const [floating, setFloating] = useState(false);
   useEffect(() => {
-    // 11px: where .back-bar sticks (index.css).
-    const observer = new IntersectionObserver(([e]) => setFloating(!e.isIntersecting && e.boundingClientRect.top < 100), { rootMargin: '-11px 0px 0px' });
-    observer.observe(start.current);
-    return () => observer.disconnect();
+    // The bar sticks below the navigation, which is taller on wide screens.
+    const wide = window.matchMedia('(min-width: 768px)');
+    let observer;
+    const watch = () => {
+      observer?.disconnect();
+      const line = Math.ceil(parseFloat(getComputedStyle(bar.current).top)) + 1;
+      observer = new IntersectionObserver(([e]) => setFloating(!e.isIntersecting && e.boundingClientRect.top <= line), { rootMargin: `-${line}px 0px 0px` });
+      observer.observe(start.current);
+    };
+    watch();
+    wide.addEventListener('change', watch);
+    return () => {
+      observer.disconnect();
+      wide.removeEventListener('change', watch);
+    };
   }, []);
   return (
     <>
       <div ref={start} className="h-px" />
-      <div className="back-bar">
+      <div ref={bar} className="back-bar">
         <button type="button" className={`back ${floating ? 'floating' : ''}`}
           onClick={() => navigateWithTransition(navigate, window.history.state?.idx > 0 ? -1 : address(to))}>
           <BackArrow />กลับ

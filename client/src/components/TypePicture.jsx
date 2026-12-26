@@ -161,6 +161,6 @@ const PICTURES = {
 };
 
 /** What a company does, as a drawing. Types without their own get a briefcase. */
-export default function TypePicture({ type, className = '', style }) {
-  return <svg aria-hidden="true" viewBox="0 0 240 180" className={`type-picture ${className}`} style={style}>{PICTURES[PICTURE_OF[type] ?? 'other']}</svg>;
+export default function TypePicture({ type, className = '', ...props }) {
+  return <svg aria-hidden="true" viewBox="0 0 240 180" className={`type-picture ${className}`} {...props}>{PICTURES[PICTURE_OF[type] ?? 'other']}</svg>;
 }

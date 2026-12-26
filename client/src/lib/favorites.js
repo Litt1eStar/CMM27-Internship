@@ -1,6 +1,6 @@
 /**
  * Saved company IDs with instant feedback: the change shows at once and is undone if the request
- * fails. Taps on the same company while a request is running are ignored.
+ * fails. A tap while a request is running (like a quick undo) is sent as soon as that one is done.
  */
 export function createFavorites({ save, remove, onChange, onError }) {
   let ids = new Set();
@@ -12,6 +12,7 @@ export function createFavorites({ save, remove, onChange, onError }) {
     onChange(ids);
   };
   return {
+    has: (id) => ids.has(id),
     load(list) {
       // A change still being saved wins over a list that was read before it.
       const pending = [...busy].filter((id) => ids.has(id));
@@ -19,14 +20,18 @@ export function createFavorites({ save, remove, onChange, onError }) {
       onChange(ids);
     },
     async toggle(id) {
-      if (busy.has(id)) return;
-      const on = !ids.has(id);
+      let saved = ids.has(id); // what the server has
+      set(id, !saved);
+      if (busy.has(id)) return; // the loop below picks it up
       busy.add(id);
-      set(id, on);
       try {
-        await (on ? save(id) : remove(id));
+        while (ids.has(id) !== saved) {
+          const want = ids.has(id);
+          await (want ? save(id) : remove(id));
+          saved = want;
+        }
       } catch (err) {
-        set(id, !on);
+        set(id, saved);
         onError(err);
       } finally {
         busy.delete(id);

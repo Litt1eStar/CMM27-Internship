@@ -53,23 +53,38 @@ function PageIn({ children }) {
   return <div className={look}>{children}</div>;
 }
 
+/** Whether the home page's orange desk is still behind the top navigation. */
+function useOverDesk(on) {
+  const [over, setOver] = useState(true);
+  useLayoutEffect(() => {
+    if (!on) return undefined;
+    const check = () => setOver((document.getElementById('desk')?.getBoundingClientRect().bottom ?? Infinity) > 60);
+    check();
+    window.addEventListener('scroll', check, { passive: true });
+    return () => window.removeEventListener('scroll', check);
+  }, [on]);
+  return on && over;
+}
+
 /** Navigation around every signed-in page: along the top from 768px, along the bottom below. */
 export default function AppFrame({ advisor }) {
   const pathname = withoutBase(useLocation().pathname);
   useScroll();
   const items = advisor ? ADVISOR : STUDENT;
   const order = items.map((i) => i.to);
-  const banner = !advisor && pathname === '/'; // the home page's orange banner continues into the header
+  const home = !advisor && pathname === '/';
+  const banner = useOverDesk(home); // orange like the desk behind it, white once that has scrolled away
 
   const link = ({ to, label, Icon }, bottom) => {
     const active = isActive(to, pathname);
     const look = bottom
-      ? `flex min-h-16 flex-col items-center justify-center gap-1 border-t-[3px] text-[13px] leading-none ${active ? 'border-brand font-medium text-brand-deep' : 'border-transparent text-muted'}`
-      : `flex min-h-14 items-center border-b-[3px] pt-[3px] ${active ? `font-medium ${banner ? 'border-white' : 'border-brand text-brand-deep'}` : 'border-transparent hover:border-current'}`;
+      ? `relative flex min-h-16 flex-col items-center justify-center gap-1 pt-[3px] text-[13px] leading-none ${active ? 'font-medium text-brand-deep' : 'text-muted'}`
+      : `relative flex min-h-14 items-center border-b-[3px] border-transparent pt-[3px] ${active ? `font-medium ${banner ? '' : 'text-brand-deep'}` : 'hover:border-current'}`;
     return (
       <PageLink key={to} to={to} order={order} className={look} aria-current={active ? 'page' : undefined}>
-        {bottom && <Icon size={22} />}
-        {label}
+        <span data-tab={to} className="flex flex-col items-center gap-1">{bottom && <Icon size={22} />}{label}</span>
+        {/* Slides to the next tab during a page change. */}
+        {active && <span aria-hidden="true" style={{ viewTransitionName: 'nav-line' }} className={`absolute inset-x-0 h-[3px] ${bottom ? 'top-0' : '-bottom-[3px]'} ${banner && !bottom ? 'bg-white' : 'bg-brand'}`} />}
       </PageLink>
     );
   };
@@ -77,13 +92,17 @@ export default function AppFrame({ advisor }) {
   return (
     <div className="flex min-h-dvh flex-col">
       <a href="#main" className="btn btn-main fixed top-2 left-2 z-50 -translate-y-24 focus:translate-y-0">ข้ามไปที่เนื้อหา</a>
-      <div className="h-[calc(env(safe-area-inset-top)+5px)] flex-none bg-brand" />
-      <header className={`hidden md:block ${banner ? 'on-brand -mt-px bg-brand pt-px text-white' : 'border-b border-line bg-white'}`} style={{ viewTransitionName: 'topnav' }}>
-        <div className="wrap flex items-center gap-8">
-          <span className={`mr-auto text-lg font-semibold ${banner ? '' : 'text-brand'}`}>CMM Internship</span>
-          <nav aria-label="เมนูหลัก" className="flex gap-8">{items.map((i) => link(i, false))}</nav>
-        </div>
-      </header>
+      {/* Stays at the top while the page scrolls; --nav in index.css is its height. */}
+      <div className="sticky top-0 z-30 bg-brand">
+        {/* On other pages the home page's desk folds up into this line. */}
+        <div className="h-[calc(env(safe-area-inset-top)+5px)] bg-brand" style={{ viewTransitionName: home ? undefined : 'cover' }} />
+        <header className={`hidden border-b transition-colors duration-200 md:block ${banner ? 'on-brand border-brand bg-brand text-white' : 'border-line bg-white'}`} style={{ viewTransitionName: 'topnav' }}>
+          <div className="wrap flex items-center gap-8">
+            <span className={`mr-auto text-lg font-semibold ${banner ? '' : 'text-brand'}`}>CMM Internship</span>
+            <nav aria-label="เมนูหลัก" className="flex gap-8">{items.map((i) => link(i, false))}</nav>
+          </div>
+        </header>
+      </div>
       <main id="main" tabIndex={-1} className="flex-1 pb-[calc(88px+env(safe-area-inset-bottom))] outline-none md:pb-16">
         <PageIn key={pathname}><Outlet /></PageIn>
       </main>
