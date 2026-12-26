@@ -49,10 +49,8 @@ Everything else in v3 still applies: API rules, privacy of reviews and favourite
 - **Movement:** the desk folds into the line at the top when leaving home and opens on return; a company's picture box grows into the
   company header; a saved company's picture flies to the favourites tab; the menu line slides between tabs. Each page change takes
   about 0.4 s. All of it is off with reduced motion.
-- **Big screens (students and advisors):** the content grows from 1,120px to 1,600px from a 1440px screen, and to about 2,100px from
-  2200px. Companies become cards lying on their side, with the picture along the left edge: 2 columns, then 3. Smaller laptops and phones
-  keep the list. Tall picture cards were rejected for the list, because one type is 40% of the companies; favourites keep them.
-  Reviews and the profile keep a narrow text width. Nothing decorative at the sides.
+- **Big screens:** the content stays at most 1,120px wide, with empty sides. A wider layout with companies as cards was built and
+  taken back: the narrower page was preferred.
 - **Profile (students):** their ID card. It says STUDENT, and INTERN after the internship is confirmed.
 
 ## Pictures

@@ -48,20 +48,20 @@ const Name = ({ company: c, move, q, className }) => (
   </PageLink>
 );
 
-/** A row, or from 1440px a card with the picture along its left edge. `q`: what the reader searched for, marked where the row contains it. */
+/** `q`: what the reader searched for, marked where the row contains it. */
 export default function CompanyRow({ company: c, q }) {
   const move = companyMove(c);
   const positions = positionsText(c.positions, q);
   return (
-    <li data-id={c.id} {...move.early} className="row picture-hover grid grid-cols-[76px_1fr_44px] items-start gap-x-4 py-4 md:grid-cols-[104px_1.2fr_1.4fr_120px_44px] md:items-center md:gap-x-5 wide:min-h-32 wide:grid-cols-[minmax(0,1fr)_auto_44px] wide:content-center wide:gap-y-1 wide:pr-3.5 wide:pl-[190px]">
-      <span data-move="box" style={move.box} className="picture-box h-16 max-md:row-span-3 md:h-[78px] wide:absolute wide:inset-y-0 wide:left-0 wide:h-auto wide:w-42 wide:rounded-l-[7px]"><TypePicture type={c.business_type} id={c.id} data-move="mark" style={move.mark} /></span>
+    <li data-id={c.id} {...move.early} className="row picture-hover grid grid-cols-[76px_1fr_44px] items-start gap-x-4 py-4 md:grid-cols-[104px_1.2fr_1.4fr_120px_44px] md:items-center md:gap-x-5">
+      <span data-move="box" style={move.box} className="picture-box h-16 max-md:row-span-3 md:h-[78px]"><TypePicture type={c.business_type} id={c.id} data-move="mark" style={move.mark} /></span>
       <div className="min-w-0 leading-snug">
         <Name company={c} move={move} q={q} className="text-[17px]" />
         <div className="hint">{c.business_type}, {MODE_LABEL[c.work_mode]}</div>
       </div>
-      <p className="min-w-0 text-[15px] leading-relaxed break-words max-md:col-span-2 max-md:col-start-2 wide:row-start-2 wide:empty:hidden">{positions && <><span className="text-muted">รุ่นพี่เคยฝึกเป็น</span> <Marked text={positions} q={q} /></>}</p>
-      <div className="max-md:col-span-2 max-md:col-start-2 wide:col-start-2 wide:row-span-2 wide:row-start-1"><Rating company={c} /></div>
-      <span className="max-md:col-start-3 max-md:row-start-1 wide:col-start-3 wide:row-span-2 wide:row-start-1"><FavoriteButton company={c} /></span>
+      <p className="min-w-0 text-[15px] leading-relaxed break-words max-md:col-span-2 max-md:col-start-2">{positions && <><span className="text-muted">รุ่นพี่เคยฝึกเป็น</span> <Marked text={positions} q={q} /></>}</p>
+      <div className="max-md:col-span-2 max-md:col-start-2"><Rating company={c} /></div>
+      <span className="max-md:col-start-3 max-md:row-start-1"><FavoriteButton company={c} /></span>
     </li>
   );
 }

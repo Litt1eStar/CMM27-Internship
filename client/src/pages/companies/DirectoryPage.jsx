@@ -109,7 +109,7 @@ export default function DirectoryPage() {
           )}
         </div>
       )}
-      {data && <MovingList ids={data.map((c) => c.id)} className={`rows company-list ${enter}`}>{data.map((c) => <CompanyRow key={c.id} company={c} q={filters.q} />)}</MovingList>}
+      {data && <MovingList ids={data.map((c) => c.id)} className={`rows ${enter}`}>{data.map((c) => <CompanyRow key={c.id} company={c} q={filters.q} />)}</MovingList>}
 
       {sheet === 'filter' && (
         <CompanyFilterSheet companies={all} filters={filters} types={types} onClose={() => setSheet(null)} onApply={(f) => { apply(f); setSheet(null); }} />
