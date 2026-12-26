@@ -281,6 +281,49 @@
   .rise-late {
     animation: rise 0.45s 0.8s ease-out backwards;
   }
+  /* Sign-in page: each job repaints it (pages/login). */
+  .job-gate {
+    color: var(--fg);
+    transition: color 0.3s;
+  }
+  .job-gate main :focus-visible {
+    outline-color: var(--fg);
+  }
+  .job-wipe {
+    animation: wipe 0.7s cubic-bezier(0.4, 0, 0.2, 1);
+  }
+  .job-button {
+    background: var(--btn);
+    color: var(--on);
+    transition: background-color 0.3s, color 0.3s, transform 0.15s ease-out;
+  }
+  .job-button:hover:not(:disabled) {
+    box-shadow: 0 0 0 3px var(--fg);
+  }
+  .job-title {
+    font-size: clamp(30px, 10.2vw, 44px);
+    font-weight: 600;
+    line-height: 1.2;
+  }
+  .job-word {
+    display: flex;
+    height: 1.95em;
+    align-items: center;
+    justify-content: center;
+    white-space: nowrap;
+  }
+  .job-plain {
+    padding: 0 0.3em;
+    border-radius: 4px;
+    background: var(--btn);
+    color: var(--on);
+  }
+  /* Room left above and below the text, used by the scenes. */
+  .job-slot {
+    position: relative;
+    min-height: 16px;
+    flex: 1;
+  }
   .gate-preview {
     animation: gate 0.8s 0.1s cubic-bezier(0.2, 0.8, 0.2, 1) backwards;
   }
@@ -364,6 +407,19 @@
   }
 }
 
+@media (min-width: 1024px) {
+  @layer components {
+    .job-title {
+      font-size: clamp(42px, 4.5vw, 76px);
+    }
+    .job-word {
+      justify-content: flex-start;
+    }
+    .job-gate {
+      --wipe: 22% 42%;
+    }
+  }
+}
 @media (min-width: 768px) {
   @layer components {
     .wrap {
@@ -489,6 +545,10 @@
 }
 @keyframes draw {
   from { stroke-dashoffset: 1; }
+}
+@keyframes wipe {
+  from { clip-path: circle(0 at var(--wipe, 50% 38%)); }
+  to { clip-path: circle(150% at var(--wipe, 50% 38%)); }
 }
 @keyframes gate {
   from { opacity: 0; transform: translate(40px, 60px); }

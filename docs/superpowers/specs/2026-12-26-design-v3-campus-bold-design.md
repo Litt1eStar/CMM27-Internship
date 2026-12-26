@@ -249,3 +249,16 @@ above, this section wins.
 - **A filter that fails to load** shows the error, never the previous filter's rows.
 - **Loading:** placeholders have the shape of the content and appear only after a short wait. A read that takes over
   20 seconds counts as failed, and failed data loads again by itself when the connection returns.
+
+## Amendment (2026-12-26): the sign-in page tries six jobs
+
+Chosen by the user from three moving mockups, then taken further at their request. It replaces the plain orange
+sign-in page and its movement rule; the link-ID and "can't connect" pages stay plain orange.
+
+- The headline reads "ปีนี้ฝึกงานเป็น … เริ่มที่นี่". For each of six jobs, the page is repainted and worked on with
+  that job's tools (`client/src/pages/login`). Colours are in `jobs.js`, and `contrast.test.js` checks them.
+- The sign-in button never moves and works during every scene.
+- Scenes follow each other until someone picks a job or presses pause. Each scene ends by itself, so a held page is
+  still. With reduced motion the finished pictures are shown and nothing plays.
+- Drawings are left out when the screen has no room. The scenes load after the page is usable, and signed-in people
+  don't download them.

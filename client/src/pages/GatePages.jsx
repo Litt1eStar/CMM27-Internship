@@ -2,7 +2,6 @@ import { Fragment, useState } from 'react';
 import { ErrorNote } from '../components/ui';
 import { useAuth } from '../lib/auth';
 import { SIGN_OUT_FAILED } from '../lib/errors';
-import { STUDENT_EMAIL_DOMAIN, signInWithGoogle } from '../lib/supabase';
 import GatePreview from './GatePreview';
 
 /** Pages before the site itself: title, text and one form on orange. Wide screens add a preview of the site. */
@@ -22,38 +21,6 @@ export function Gate({ title, lead, children }) {
       </main>
       <div className="relative mt-[9vh] hidden lg:block"><GatePreview /></div>
     </div>
-  );
-}
-
-export function LoginPage() {
-  const { error } = useAuth();
-  const [busy, setBusy] = useState(false);
-  const [failed, setFailed] = useState(false);
-
-  async function signIn() {
-    setBusy(true);
-    setFailed(false);
-    const { error: e } = await signInWithGoogle();
-    if (e) {
-      setBusy(false);
-      setFailed(true);
-    }
-  }
-
-  return (
-    <Gate title="ฝึกงานปีนี้ เริ่มที่นี่" lead="ติดตามการเตรียมตัวฝึกงาน และดูรีวิวบริษัทจากรุ่นพี่ที่เคยฝึกจริง">
-      {failed && <ErrorNote>เปิดหน้าเข้าสู่ระบบของ Google ไม่ได้ ลองใหม่อีกครั้ง</ErrorNote>}
-      {error && !failed && (
-        <ErrorNote>
-          {error.message}
-          {error.code === 'DOMAIN_NOT_ALLOWED' && error.email && <div className="text-sm">คุณใช้ {error.email}</div>}
-        </ErrorNote>
-      )}
-      <button type="button" onClick={signIn} disabled={busy} className="btn btn-white min-h-14 text-lg">
-        {busy ? 'กำลังเปิด Google' : 'เข้าสู่ระบบด้วย Google'}
-      </button>
-      <p className="hint">นักศึกษาใช้อีเมล @{STUDENT_EMAIL_DOMAIN}</p>
-    </Gate>
   );
 }
 

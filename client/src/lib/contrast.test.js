@@ -1,5 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { expect, test } from 'vitest';
+import { JOBS } from '../pages/login/jobs';
 import { MARK_COLORS } from './companies';
 
 // Reads the real tokens, so changing a colour in index.css re-checks readability.
@@ -27,4 +28,10 @@ test.each([
 
 test.each(MARK_COLORS)('white initial on %s is readable', (color) => {
   expect(contrast('#ffffff', color)).toBeGreaterThanOrEqual(4.5);
+});
+
+test.each(JOBS)('sign-in page as $id is readable', ({ bg, fg, btn, on }) => {
+  expect(contrast(fg, bg)).toBeGreaterThanOrEqual(4.5);
+  expect(contrast(on, btn)).toBeGreaterThanOrEqual(4.5);
+  expect(contrast(btn, bg)).toBeGreaterThanOrEqual(3); // the button stands out
 });
