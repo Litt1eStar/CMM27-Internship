@@ -2,6 +2,7 @@ import { Router } from 'express';
 import { z } from 'zod';
 import { supabase } from '../lib/supabase.js';
 import { HttpError, asyncHandler, parse, unwrap } from '../lib/errors.js';
+import { REVIEW_COLUMNS, forViewer } from '../lib/reviews.js';
 import { requireProfile } from '../middleware/auth.js';
 
 const router = Router();
@@ -33,6 +34,8 @@ const listQuery = z.object({
   types: z.string().optional(), // comma-separated business_type_id list
   mode: z.enum([...WORK_MODES, 'ALL']).optional(),
   source: z.enum([...SOURCES, 'ALL']).optional(),
+  paid: z.enum(['true']).optional(),
+  recommended: z.enum(['true']).optional(),
 });
 
 // Escape LIKE wildcards so user input is matched literally.
@@ -49,9 +52,10 @@ router.get(
   })
 );
 
-/** GET /api/companies?q=&types=1,2&mode=ONSITE|ONLINE|HYBRID|ALL&source= */
+/** GET /api/companies?q=&types=1,2&mode=ONSITE|ONLINE|HYBRID|ALL&source=&paid=true&recommended=true */
 router.get(
   '/companies',
+  requireProfile(),
   asyncHandler(async (req, res) => {
     const query = parse(listQuery, req.query);
     let request = supabase.from('company_directory').select('*').order('name');
@@ -64,19 +68,40 @@ router.get(
     if (query.mode && query.mode !== 'ALL') request = request.eq('work_mode', query.mode);
     if (query.source && query.source !== 'ALL') request = request.eq('source_type', query.source);
 
-    res.json({ data: unwrap(await request) });
+    if (query.paid) request = request.eq('is_paid', true);
+    if (query.recommended) request = request.eq('is_recommended', true);
+
+    res.json({ data: unwrap(await request).map(forViewer(req.profile)) });
   })
 );
 
 /** GET /api/companies/:id */
 router.get(
   '/companies/:id',
+  requireProfile(),
   asyncHandler(async (req, res) => {
     const data = unwrap(
       await supabase.from('company_directory').select('*').eq('id', req.params.id).maybeSingle()
     );
     if (!data) throw new HttpError(404, 'NOT_FOUND', 'Company not found');
-    res.json({ data });
+    res.json({ data: forViewer(req.profile)(data) });
+  })
+);
+
+/** GET /api/companies/:id/reviews — advisors also get hidden reviews, marked is_hidden. */
+router.get(
+  '/companies/:id/reviews',
+  requireProfile(),
+  asyncHandler(async (req, res) => {
+    const advisor = req.profile.role === 'ADVISOR';
+    let request = supabase
+      .from('company_reviews')
+      .select([...REVIEW_COLUMNS, ...(advisor ? ['is_hidden'] : [])].join(','))
+      .eq('company_id', req.params.id)
+      .order('created_at')
+      .order('id');
+    if (!advisor) request = request.eq('is_hidden', false);
+    res.json({ data: unwrap(await request) });
   })
 );
 
@@ -128,17 +153,6 @@ router.patch(
     if (error) unwrap({ error });
     const row = unwrap(await supabase.from('company_directory').select('*').eq('id', req.params.id).single());
     res.json({ data: row });
-  })
-);
-
-/** DELETE /api/companies/:id — creator or advisor. */
-router.delete(
-  '/companies/:id',
-  requireProfile(),
-  asyncHandler(async (req, res) => {
-    await loadEditable(req);
-    unwrap(await supabase.from('companies').delete().eq('id', req.params.id));
-    res.status(204).end();
   })
 );
 

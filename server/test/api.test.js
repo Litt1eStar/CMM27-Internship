@@ -89,3 +89,51 @@ test('advisors must give a name when adding a student', async () => {
   const r = await call('advisor', 'POST', '/api/advisor/students', { student_id: '99999999910' });
   assert.equal(r.code, 'VALIDATION_ERROR');
 });
+
+// --- directory and reviews -------------------------------------------
+test('unlinked accounts cannot read companies or reviews', async () => {
+  for (const path of ['/api/companies', '/api/companies/c1', '/api/companies/c1/reviews']) {
+    assert.equal((await call('newcomer', 'GET', path)).code, 'NEEDS_LINK', path);
+  }
+});
+
+test('paid and recommended filters', async () => {
+  assert.deepEqual(ids(await call('somchai', 'GET', '/api/companies?paid=true')), ['c1']);
+  assert.deepEqual(ids(await call('somchai', 'GET', '/api/companies?recommended=true')), ['c2']);
+});
+
+test('survey notes are hidden from students, classmate notes are not', async () => {
+  const notes = async (who) => (await call(who, 'GET', '/api/companies')).data.map((c) => c.note);
+  assert.deepEqual(await notes('somchai'), [null, 'open in May']);
+  assert.deepEqual(await notes('advisor'), ['from survey', 'open in May']);
+  assert.equal((await call('somchai', 'GET', '/api/companies/c1')).data.note, null);
+});
+
+test('students get visible reviews without private fields', async () => {
+  const r = await call('somchai', 'GET', '/api/companies/c1/reviews');
+  assert.deepEqual(ids(r), ['r1']);
+  for (const field of ['source_key', 'hidden_by', 'is_hidden']) assert.equal(field in r.data[0], false, field);
+});
+
+test('advisors also get hidden reviews, marked', async () => {
+  const r = await call('advisor', 'GET', '/api/companies/c1/reviews');
+  assert.deepEqual(r.data.map((x) => x.is_hidden), [false, true]);
+  for (const field of ['source_key', 'hidden_by']) assert.equal(field in r.data[0], false, field);
+});
+
+test('only advisors can hide a review', async () => {
+  assert.equal((await call('somchai', 'PATCH', '/api/advisor/reviews/r1', { is_hidden: true })).status, 403);
+  assert.equal(tables.company_reviews[0].is_hidden, false);
+  assert.equal((await call('advisor', 'PATCH', '/api/advisor/reviews/r1', { is_hidden: true })).data.is_hidden, true);
+  assert.equal(tables.company_reviews[0].hidden_by, 'adv');
+  await call('advisor', 'PATCH', '/api/advisor/reviews/r1', { is_hidden: false });
+  assert.deepEqual([tables.company_reviews[0].hidden_by, tables.company_reviews[0].hidden_at], [null, null]);
+  assert.equal((await call('advisor', 'PATCH', '/api/advisor/reviews/nope', { is_hidden: true })).status, 404);
+});
+
+test('nobody can delete a company', async () => {
+  for (const who of ['kamonwan', 'advisor']) {
+    assert.equal((await call(who, 'DELETE', '/api/companies/c2')).status, 404, who);
+  }
+  assert.equal(tables.companies.length, 2);
+});

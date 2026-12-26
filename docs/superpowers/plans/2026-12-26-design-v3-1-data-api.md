@@ -38,7 +38,7 @@ until plan 2, so **don't merge to `main` after plan 1 alone**.
 | 3 | Testable API | ✅ |
 | 4 | Name matching | ✅ |
 | 5 | Linking check | ✅ |
-| 6 | Reviews, filters, no deletion | ⬜ |
+| 6 | Reviews, filters, no deletion | ✅ |
 | 7 | Favourites | ⬜ |
 | 8 | Survey import | ⬜ |
 | 9 | Smoke script and docs | ⬜ |
@@ -958,7 +958,7 @@ Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>"
 - Modify: `server/src/routes/companies.js`, `server/src/routes/advisor.js`
 - Test: `server/test/api.test.js`
 
-- [ ] **Step 1: Add the failing tests**
+- [x] **Step 1: Add the failing tests**
 
 Append to `server/test/api.test.js`:
 
@@ -1012,7 +1012,7 @@ test('nobody can delete a company', async () => {
 });
 ```
 
-- [ ] **Step 2: Check that they fail**
+- [x] **Step 2: Check that they fail**
 
 ```bash
 cd server && node --test test/api.test.js
@@ -1020,7 +1020,7 @@ cd server && node --test test/api.test.js
 
 Expected: all 7 new tests fail; the 5 linking tests still pass.
 
-- [ ] **Step 3: Add the shared review helpers**
+- [x] **Step 3: Add the shared review helpers**
 
 Create `server/src/lib/reviews.js`:
 
@@ -1043,7 +1043,7 @@ export const forViewer = (profile) => (company) =>
     : { ...company, note: null };
 ```
 
-- [ ] **Step 4: Update the company and advisor routes**
+- [x] **Step 4: Update the company and advisor routes**
 
 Apply to `server/src/routes/companies.js`:
 
@@ -1182,7 +1182,7 @@ Apply to `server/src/routes/advisor.js`:
  export default router;
 ```
 
-- [ ] **Step 5: Check that they pass**
+- [x] **Step 5: Check that they pass**
 
 ```bash
 cd server && npm test
@@ -1190,7 +1190,7 @@ cd server && npm test
 
 Expected: 42 tests pass.
 
-- [ ] **Step 6: Commit**
+- [x] **Step 6: Commit**
 
 ```bash
 git add server
