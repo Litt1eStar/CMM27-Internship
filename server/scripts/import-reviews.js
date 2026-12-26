@@ -4,6 +4,7 @@
  *
  *   npm run import:reviews -- ../company.csv            # dry run: report only
  *   npm run import:reviews -- ../company.csv --commit   # write to Supabase
+ *   … --skip=76,80                                      # hold back these CSV lines
  *
  * Safe to re-run: responses already imported are left as they are, including
  * reviews an advisor has hidden. Student IDs are never read, stored or printed.
@@ -16,6 +17,7 @@ import { companyKey, parseReviewsCsv } from './parse-reviews.js';
 const args = process.argv.slice(2);
 const file = args.find((a) => !a.startsWith('--'));
 const commit = args.includes('--commit');
+const heldBack = new Set((args.find((a) => a.startsWith('--skip='))?.slice(7) ?? '').split(',').filter(Boolean).map(Number));
 if (!file) {
   console.error('Usage: npm run import:reviews -- <survey.csv> [--commit]');
   process.exit(1);
@@ -27,6 +29,10 @@ const idByKey = new Map(companies.map((c) => [companyKey(c.name), c.id]));
 
 const ready = [];
 for (const { line, company, review } of rows) {
+  if (heldBack.has(line)) {
+    skipped.push({ line, reason: 'held back with --skip' });
+    continue;
+  }
   const company_id = idByKey.get(companyKey(company));
   if (company_id) ready.push({ company_id, ...review });
   else skipped.push({ line, reason: `company not found: ${company}` });
