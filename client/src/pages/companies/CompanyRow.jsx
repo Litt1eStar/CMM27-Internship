@@ -4,7 +4,7 @@ import PageLink from '../../components/PageLink';
 import TypePicture from '../../components/TypePicture';
 import { MODE_LABEL } from '../../lib/companies';
 import { companyMove } from '../../lib/companyMove';
-import { oneDecimal, positionsText } from '../../lib/reviews';
+import { oneDecimal, positionsText, splitMatch } from '../../lib/reviews';
 import { useFavorites } from '../../lib/useFavorites';
 
 /** Heart button for students; renders nothing for advisors. `wide` adds the words. */
@@ -32,6 +32,9 @@ export function FavoriteButton({ company, wide = false }) {
   );
 }
 
+/** A text with the searched words marked. */
+const Marked = ({ text, q }) => splitMatch(text, q).map((p, i) => (p.hit ? <mark key={i} className="hit">{p.text}</mark> : p.text));
+
 /** Average rating and how many seniors it comes from. */
 const Rating = ({ company: c }) =>
   c.review_count > 0
@@ -39,35 +42,36 @@ const Rating = ({ company: c }) =>
     : <span className="hint">ยังไม่มีรีวิว</span>;
 
 /** The company's name as the link that covers its whole row or card. */
-const Name = ({ company: c, move, className }) => (
+const Name = ({ company: c, move, q, className }) => (
   <PageLink to={`/companies/${c.id}`} onGo={move.open} className={`row-link font-medium break-words ${className}`}>
-    <span data-move="name" className="inline-block max-w-full" style={move.name}>{c.name}</span>
+    <span data-move="name" className="inline-block max-w-full" style={move.name}><Marked text={c.name} q={q} /></span>
   </PageLink>
 );
 
-export default function CompanyRow({ company: c }) {
+/** `q`: what the reader searched for, marked where the row contains it. */
+export default function CompanyRow({ company: c, q }) {
   const move = companyMove(c);
-  const positions = positionsText(c.positions);
+  const positions = positionsText(c.positions, q);
   return (
     <li data-id={c.id} className="row picture-hover grid grid-cols-[76px_1fr_44px] items-start gap-x-4 py-4 md:grid-cols-[104px_1.2fr_1.4fr_120px_44px] md:items-center md:gap-x-5">
-      <span data-move="box" style={move.box} className="picture-box h-16 max-md:row-span-3 md:h-[78px]"><TypePicture type={c.business_type} data-move="mark" style={move.mark} /></span>
+      <span data-move="box" style={move.box} className="picture-box h-16 max-md:row-span-3 md:h-[78px]"><TypePicture type={c.business_type} id={c.id} data-move="mark" style={move.mark} /></span>
       <div className="min-w-0 leading-snug">
-        <Name company={c} move={move} className="text-[17px]" />
+        <Name company={c} move={move} q={q} className="text-[17px]" />
         <div className="hint">{c.business_type}, {MODE_LABEL[c.work_mode]}</div>
       </div>
-      <p className="min-w-0 text-[15px] leading-relaxed break-words max-md:col-span-2 max-md:col-start-2">{positions && <><span className="text-muted">รุ่นพี่เคยฝึกเป็น</span> {positions}</>}</p>
+      <p className="min-w-0 text-[15px] leading-relaxed break-words max-md:col-span-2 max-md:col-start-2">{positions && <><span className="text-muted">รุ่นพี่เคยฝึกเป็น</span> <Marked text={positions} q={q} /></>}</p>
       <div className="max-md:col-span-2 max-md:col-start-2"><Rating company={c} /></div>
       <span className="max-md:col-start-3 max-md:row-start-1"><FavoriteButton company={c} /></span>
     </li>
   );
 }
 
-/** A company as a picture card, for favourites. */
-export function CompanyCard({ company: c }) {
-  const move = companyMove(c);
+/** A company as a picture card. `still`: on another company's page, whose header already has the moving parts. */
+export function CompanyCard({ company: c, still = false }) {
+  const move = companyMove(c, { still });
   return (
     <li data-id={c.id} className="picture-hover relative min-w-0 leading-snug">
-      <div data-move="box" style={move.box} className="picture-box mb-3 aspect-4/3"><TypePicture type={c.business_type} data-move="mark" style={move.mark} /></div>
+      <div data-move="box" style={move.box} className="picture-box mb-3 aspect-4/3"><TypePicture type={c.business_type} id={c.id} data-move="mark" style={move.mark} /></div>
       <span className="absolute top-1.5 right-1.5 rounded-full bg-white"><FavoriteButton company={c} /></span>
       <Name company={c} move={move} className="text-[17px]" />
       <div className="hint mt-0.5">{c.business_type}, {MODE_LABEL[c.work_mode]}</div>

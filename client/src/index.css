@@ -258,6 +258,107 @@
     border-radius: 50%;
     background: var(--color-peach);
   }
+  .hit {
+    border-radius: 3px;
+    background: var(--color-peach);
+    box-shadow: 0 0 0 2px var(--color-peach);
+    color: var(--color-brand-deep);
+  }
+  /* Business types above the company list: a shelf on phones, a grid from 768px. */
+  .tiles {
+    position: relative; /* keeps its hidden texts inside the scrolling part */
+    display: flex;
+    gap: 10px;
+    margin-inline: -16px;
+    padding: 2px 16px 14px;
+    overflow-x: auto;
+    scroll-padding-inline: 16px;
+  }
+  .tile {
+    display: flex;
+    width: 116px;
+    height: 100%;
+    min-height: 146px;
+    flex: none;
+    flex-direction: column;
+    gap: 8px;
+    border-radius: 4px;
+    font-size: 14px;
+    line-height: 1.35;
+    text-align: left;
+    cursor: pointer;
+  }
+  .tile-picture {
+    display: grid;
+    width: 100%;
+    height: 78px;
+    flex: none;
+    place-items: center;
+    border-radius: 4px;
+    background: var(--color-peach);
+    overflow: hidden;
+    transition: box-shadow 0.2s;
+  }
+  .tile-picture .type-picture {
+    width: 74%;
+  }
+  .tile-count {
+    color: var(--color-muted);
+  }
+  .tile[aria-pressed='true'] {
+    color: var(--color-brand-deep);
+    font-weight: 600;
+  }
+  .tile[aria-pressed='true'] .tile-picture {
+    box-shadow: inset 0 0 0 3px var(--color-brand);
+  }
+  /* One part of a drawing moves once when a company page opens, after the page change (components/TypePicture.jsx). */
+  .alive {
+    --wait: 0.4s;
+  }
+  .alive .m-clap {
+    transform-origin: 44px 72px;
+    animation: clap 0.6s var(--wait) ease-in-out;
+  }
+  .alive .m-type {
+    transform-box: fill-box;
+    animation: grow-x 0.22s calc(var(--wait) + var(--i, 0) * 0.09s) ease-out backwards;
+  }
+  .alive .m-draw {
+    stroke-dasharray: 1;
+    animation: draw-line 0.7s var(--wait) ease-in-out backwards;
+  }
+  .alive .m-pop {
+    transform-box: fill-box;
+    transform-origin: center;
+    animation: part-pop 0.35s calc(var(--wait) + var(--i, 0) * 0.09s) cubic-bezier(0.3, 1.8, 0.5, 1) backwards;
+  }
+  .alive .m-reel {
+    animation: turn 0.9s var(--wait) cubic-bezier(0.4, 0, 0.2, 1) backwards;
+  }
+  .alive .m-gear {
+    transform-origin: 167px 127px;
+    animation: turn 0.9s var(--wait) cubic-bezier(0.4, 0, 0.2, 1) backwards;
+  }
+  .alive .m-swing {
+    transform-origin: 192px 80px;
+    animation: swing 0.95s var(--wait) ease-in-out;
+  }
+  .alive .m-roll {
+    transform-origin: 120px 166px;
+    animation: roll-in 0.7s var(--wait) cubic-bezier(0.2, 0.8, 0.3, 1);
+  }
+  .alive .m-open {
+    transform-origin: 120px 92px;
+    animation: umbrella 0.55s var(--wait) cubic-bezier(0.3, 1.5, 0.5, 1) backwards;
+  }
+  .alive .m-light {
+    animation: light 0.12s calc(var(--wait) + var(--i, 0) * 0.1s) backwards;
+  }
+  .alive .m-unroll {
+    transform-origin: 120px 44px;
+    animation: unroll 0.55s var(--wait) cubic-bezier(0.3, 1.5, 0.5, 1) backwards;
+  }
   .cards {
     display: grid;
     grid-template-columns: 1fr 1fr;
@@ -717,6 +818,9 @@
 
 @media (min-width: 1024px) {
   @layer components {
+    .tiles.tiles {
+      grid-template-columns: repeat(4, 1fr);
+    }
     .desk.desk {
       height: 320px;
     }
@@ -733,6 +837,26 @@
 }
 @media (min-width: 768px) {
   @layer components {
+    .tiles {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px 20px;
+      margin-inline: 0;
+      padding: 0 0 16px;
+      overflow: visible;
+    }
+    .tile {
+      width: 100%;
+      min-height: 60px;
+      flex-direction: row;
+      align-items: center;
+      gap: 12px;
+      font-size: 15px;
+    }
+    .tile-picture {
+      width: 80px;
+      height: 60px;
+    }
     .cards {
       grid-template-columns: repeat(3, 1fr);
       gap: 32px 20px;
@@ -946,6 +1070,40 @@
 }
 @keyframes grow-in {
   from { opacity: 0; transform: scale(0.3); }
+}
+@keyframes clap {
+  35% { transform: rotate(-17deg); }
+  60% { transform: none; }
+  75% { transform: rotate(-4deg); }
+}
+@keyframes draw-line {
+  from { stroke-dashoffset: 1; }
+}
+@keyframes part-pop {
+  from { opacity: 0; transform: scale(0.3); }
+}
+@keyframes turn {
+  from { transform: rotate(-240deg); }
+}
+@keyframes swing {
+  20% { transform: rotate(16deg); }
+  45% { transform: rotate(-11deg); }
+  70% { transform: rotate(6deg); }
+  85% { transform: rotate(-2deg); }
+}
+@keyframes roll-in {
+  0% { transform: none; }
+  30% { transform: translateX(-20px) rotate(-5deg); }
+  75% { transform: translateX(5px) rotate(2deg); }
+}
+@keyframes umbrella {
+  from { transform: scale(0.25, 0.8); }
+}
+@keyframes light {
+  from { opacity: 0.12; }
+}
+@keyframes unroll {
+  from { transform: scaleY(0.15); }
 }
 @keyframes paper-in {
   from { transform: translateY(120px); }

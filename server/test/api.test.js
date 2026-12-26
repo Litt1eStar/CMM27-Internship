@@ -221,3 +221,13 @@ test('lists show positions from visible reviews only', async () => {
   const saved = await call('kamonwan', 'GET', '/api/me/favorites');
   assert.deepEqual(saved.data[0].positions, ['Designer', 'Editor']);
 });
+
+test('search finds names and visible positions, literally and in any case', async () => {
+  const review = (id, company_id, position, is_hidden = false) => ({ id, company_id, position, is_hidden });
+  tables.company_reviews = [review('r1', 'c2', 'UX/UI Designer'), review('r2', 'c1', 'Secret job', true)];
+  const search = async (who, q) => ids(await call(who, 'GET', `/api/companies?q=${encodeURIComponent(q)}`));
+  assert.deepEqual(await search('somchai', 'ux/ui'), ['c2']);
+  assert.deepEqual(await search('somchai', 'PIXEL'), ['c1']);
+  assert.deepEqual(await search('somchai', '%'), []);
+  for (const who of ['somchai', 'advisor']) assert.deepEqual(await search(who, 'secret'), [], who);
+});

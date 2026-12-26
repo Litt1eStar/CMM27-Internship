@@ -1,20 +1,22 @@
 import { useState } from 'react';
 import { useParams } from 'react-router';
+import Drawing from '../../components/Drawing';
 import { EditIcon, ExternalIcon } from '../../components/Icons';
+import PageError from '../../components/PageError';
 import { BackLink } from '../../components/PageLink';
 import { useToast } from '../../components/Toast';
 import TypePicture from '../../components/TypePicture';
 import CountTo from '../../components/CountTo';
-import { ErrorNote, Loading } from '../../components/ui';
+import { ErrorNote, Loading, SkeletonCards } from '../../components/ui';
 import { api } from '../../lib/api';
 import { useAuth } from '../../lib/auth';
-import { MODE_LABEL, SOURCE_LABEL, displayUrl } from '../../lib/companies';
+import { MODE_LABEL, SOURCE_LABEL, alike, displayUrl } from '../../lib/companies';
 import { errorText } from '../../lib/errors';
 import { splitPosition, summarize } from '../../lib/reviews';
 import { useData } from '../../lib/useData';
 import { reducedMotion, useEntrance } from '../../lib/useEntrance';
 import CompanyFormSheet from './CompanyFormSheet';
-import { FavoriteButton } from './CompanyRow';
+import { CompanyCard, FavoriteButton } from './CompanyRow';
 import Review, { SkeletonReviews } from './Review';
 
 const Fact = ({ label, values }) => (
@@ -99,6 +101,21 @@ const SkeletonHead = () => (
   </Loading>
 );
 
+/** Reviewed companies to go on to from one that has no reviews. Left out if they can't be loaded. */
+function Alike({ company }) {
+  const { data, error } = useData('companies?', api.allCompanies);
+  if (error && !data) return null;
+  if (!data) return <SkeletonCards className="cards shelf" />;
+  const { same, companies } = alike(data, company, 3);
+  if (!companies.length) return null;
+  return (
+    <section className="arrive border-t border-line pt-7">
+      <h2 className="h-section mb-4">{same ? 'บริษัทแนวเดียวกันที่มีรีวิว' : 'บริษัทที่รุ่นพี่ให้คะแนนสูง'}</h2>
+      <ul className="cards shelf no-scrollbar">{companies.map((c) => <CompanyCard key={c.id} company={c} still />)}</ul>
+    </section>
+  );
+}
+
 export default function CompanyPage() {
   const { id } = useParams();
   const { profile } = useAuth();
@@ -125,7 +142,7 @@ export default function CompanyPage() {
     <div className="overflow-x-clip">
       <div className="wrap isolate pt-3">
         <BackLink to="/companies" />
-        {company.error && <ErrorNote onRetry={company.reload}>{company.error}</ErrorNote>}
+        {company.error && (c ? <ErrorNote onRetry={company.reload}>{company.error}</ErrorNote> : <PageError onRetry={company.reload} to="/companies" toLabel="ดูบริษัททั้งหมด">{company.error}</PageError>)}
         {!c && !company.error && <><header className="company-head"><CompanyCover /><SkeletonHead /></header><SkeletonReviews /></>}
         {c && (
           <>
@@ -135,7 +152,7 @@ export default function CompanyPage() {
                 <h1 style={{ viewTransitionName: 'company-name' }} className={`w-fit max-w-full leading-[1.22] font-semibold break-words text-balance ${c.name.length > 32 ? 'text-[21px] md:text-[40px]' : 'text-[28px] md:text-[52px]'}`}>{c.name}</h1>
                 <p className="mt-1.5 text-[15px] leading-snug text-balance md:mt-2 md:text-lg">{c.business_type}, {MODE_LABEL[c.work_mode]}, {SOURCE_LABEL[c.source_type]}</p>
               </div>
-              <div className="picture"><TypePicture type={c.business_type} style={{ viewTransitionName: 'company-mark' }} /></div>
+              <div className="picture"><TypePicture type={c.business_type} id={c.id} alive style={{ viewTransitionName: 'company-mark' }} /></div>
               <div className="flex flex-wrap gap-2.5 max-md:col-span-2 md:mt-6 md:gap-3">
                 <FavoriteButton company={c} wide />
                 {c.url && <a href={c.url} target="_blank" rel="noopener noreferrer" className="btn btn-line max-w-full min-w-0 max-md:flex-1"><span className="md:hidden">เว็บไซต์</span><span className="truncate max-md:hidden">{displayUrl(c.url)}</span><ExternalIcon size={18} /></a>}
@@ -154,10 +171,16 @@ export default function CompanyPage() {
             {!reviews.data && !reviews.error && <SkeletonReviews />}
             {summary && <Facts s={summary} />}
             {reviews.data?.length === 0 && (
-              <div className="py-10">
-                <h2 className="h-section">ยังไม่มีรีวิวจากรุ่นพี่</h2>
-                <p className="text-muted">รีวิวมาจากแบบสอบถามรุ่นพี่ที่ฝึกงานเสร็จแล้วในแต่ละปี</p>
-              </div>
+              <>
+                <div className="arrive flex items-center gap-5 py-8 md:gap-8">
+                  <Drawing kind="review" className="max-w-[34%] flex-none" />
+                  <div>
+                    <h2 className="h-section">ยังไม่มีรีวิวจากรุ่นพี่</h2>
+                    <p className="text-muted">รีวิวมาจากแบบสอบถามรุ่นพี่ที่ฝึกงานเสร็จแล้วในแต่ละปี</p>
+                  </div>
+                </div>
+                <Alike company={c} />
+              </>
             )}
             {reviews.data?.length > 0 && (
               <div className="grid items-start gap-x-16 gap-y-12 pt-8 md:grid-cols-[minmax(0,1fr)_240px] lg:grid-cols-[minmax(0,1fr)_280px]">

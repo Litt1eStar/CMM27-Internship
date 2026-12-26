@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import Drawing from '../../components/Drawing';
 import MovingList from '../../components/MovingList';
 import PageLink from '../../components/PageLink';
 import Paper from '../../components/Paper';
@@ -107,7 +108,15 @@ function MyFavorites({ data, error, reload }) {
       <SectionHead title="รายการโปรดของฉัน" to="/favorites" />
       {error && !data && <ErrorNote onRetry={reload}>{error}</ErrorNote>}
       {!data && !error && <SkeletonCards className="cards shelf" />}
-      {data?.length === 0 && <p className="arrive border-t border-line py-4 text-muted">กดรูปหัวใจที่บริษัทไหนก็ได้ แล้วบริษัทนั้นจะมาอยู่ที่นี่</p>}
+      {data?.length === 0 && (
+        <div className="arrive flex items-center gap-5 rounded bg-peach p-5 md:gap-8 md:p-7">
+          <Drawing kind="heart" className="max-w-[34%] flex-none" />
+          <div>
+            <p className="mb-3">กดรูปหัวใจที่บริษัทไหนก็ได้ แล้วบริษัทนั้นจะมาอยู่ที่นี่</p>
+            <PageLink to="/companies?recommended=true" className="link">ดูบริษัทที่รุ่นพี่แนะนำ</PageLink>
+          </div>
+        </div>
+      )}
       {data && (
         <MovingList lively ids={data.map((c) => c.id)} className="cards shelf no-scrollbar">
           {data.map((c) => <CompanyCard key={c.id} company={c} />)}
@@ -130,7 +139,7 @@ function NewCompany({ company: c, still }) {
   const move = companyMove(c);
   return (
     <li data-id={c.id} className="row picture-hover flex items-center gap-4 py-3">
-      <span data-move="box" style={still ? undefined : move.box} className="picture-box h-[66px] w-[88px] flex-none"><TypePicture type={c.business_type} data-move="mark" style={still ? undefined : move.mark} /></span>
+      <span data-move="box" style={still ? undefined : move.box} className="picture-box h-[66px] w-[88px] flex-none"><TypePicture type={c.business_type} id={c.id} data-move="mark" style={still ? undefined : move.mark} /></span>
       <div className="min-w-0 leading-snug">
         <PageLink to={`/companies/${c.id}`} onGo={move.open} className="row-link font-medium break-words"><span data-move="name" className="inline-block max-w-full" style={still ? undefined : move.name}>{c.name}</span></PageLink>
         <div className="hint">{c.business_type}</div>
@@ -140,7 +149,7 @@ function NewCompany({ company: c, still }) {
 }
 
 function NewCompanies({ favorites }) {
-  const { data, error, reload } = useData('companies?', () => api.companies());
+  const { data, error, reload } = useData('companies?', api.allCompanies);
   const enter = useEntrance('home', Boolean(data));
   const shown = data ? newest(data, 4) : [];
   return (

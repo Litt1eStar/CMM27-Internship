@@ -136,7 +136,7 @@ async (page) => {
       const get = (k) => url.searchParams.get(k);
       const typeIds = get('types')?.split(',').map(Number);
       return json({ data: companies.map(listed).filter((c) =>
-        c.name.toLowerCase().includes((get('q') || '').toLowerCase()) && (!get('mode') || c.work_mode === get('mode'))
+        [c.name, ...c.positions].some((s) => s.toLowerCase().includes((get('q') || '').toLowerCase())) && (!get('mode') || c.work_mode === get('mode'))
         && (!get('source') || c.source_type === get('source')) && (!typeIds || typeIds.includes(c.business_type_id))
         && (!get('paid') || c.is_paid) && (!get('recommended') || c.is_recommended)) });
     }

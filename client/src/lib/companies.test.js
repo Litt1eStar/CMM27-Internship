@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest';
-import { EMPTY_FILTERS, companyMark, directoryQuery, displayUrl, filtersFromUrl, hasAnyFilter, newest, sheetFilterCount, toSearch, toUrl } from './companies';
+import { EMPTY_FILTERS, alike, byRating, companyMark, directoryQuery, displayUrl, filtersFromUrl, hasAnyFilter, newest, sheetFilterCount, toSearch, toUrl } from './companies';
 
 const FULL = { q: 'pixel', mode: 'ONSITE', types: [1, 4], source: 'SENIOR', paid: true, recommended: true };
 
@@ -44,4 +44,13 @@ test('company initial skips "บริษัท", front vowels and symbols; colo
   expect(initial('บริษัท')).toBe('บ');
   expect(initial('!!!')).toBe('?');
   expect(companyMark('Mock Media')).toEqual(companyMark('Mock Media'));
+});
+
+test('rating order and companies alike', () => {
+  const c = (id, business_type, avg_overall, review_count) => ({ id, business_type, avg_overall, review_count });
+  const all = [c('a', 'x', null, 0), c('b', 'x', 3, 1), c('c', 'y', 5, 1), c('d', 'x', 3, 4)];
+  expect(byRating(all).map((x) => x.id)).toEqual(['c', 'd', 'b', 'a']);
+  const pick = (id) => { const r = alike(all, all.find((x) => x.id === id), 2); return [r.same, r.companies.map((x) => x.id)]; };
+  expect(pick('a')).toEqual([true, ['d', 'b']]);
+  expect(pick('c')).toEqual([false, ['d', 'b']]);
 });

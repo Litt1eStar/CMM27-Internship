@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest';
-import { splitList, splitPosition, summarize, workHours, answered, positionsText } from './reviews';
+import { splitList, splitPosition, summarize, workHours, answered, positionsText, popularPositions, splitMatch } from './reviews';
 
 const review = (extra) => ({
   rating_overall: 4, rating_mentoring: 5, recommended: true, daily_pay: 'NONE', reply_time: '1-2 สัปดาห์', tools: 'Figma', ...extra,
@@ -47,4 +47,20 @@ test('positions in a list: two names, then a count', () => {
 test('placeholder answers do not count', () => {
   expect(['-', ' . ', '', null, undefined].some(answered)).toBe(false);
   expect(['ไม่มี', 'ok', '5'].every(answered)).toBe(true);
+});
+
+test('a search puts its positions first and keeps brackets that match', () => {
+  const list = ['Editor', 'Animator', 'UX Designer', 'ผู้ช่วย (Video Producer)'];
+  expect(positionsText(list, 'ux')).toBe('UX Designer, Editor และอีก 2 ตำแหน่ง');
+  expect(positionsText(list, 'video')).toBe('ผู้ช่วย (Video Producer), Editor และอีก 2 ตำแหน่ง');
+});
+
+test('splitMatch marks every match and leaves the text whole', () => {
+  expect(splitMatch('UX/UI, ux', 'ux')).toEqual([{ text: 'UX', hit: true }, { text: '/UI, ', hit: false }, { text: 'ux', hit: true }]);
+  expect(splitMatch('Pixel', '')).toEqual([{ text: 'Pixel', hit: false }]);
+  expect(splitMatch('Pixel', '(')).toEqual([{ text: 'Pixel', hit: false }]);
+});
+
+test('popular positions count companies, not reviews', () => {
+  expect(popularPositions([{ positions: ['A', 'A (x)', 'B'] }, { positions: ['B', '-'] }, {}], 2)).toEqual(['B', 'A']);
 });

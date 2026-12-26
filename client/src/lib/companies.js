@@ -71,3 +71,21 @@ export function companyMark(name) {
   for (const ch of name) hash = (hash * 31 + ch.codePointAt(0)) >>> 0;
   return { initial, color: MARK_COLORS[hash % MARK_COLORS.length] };
 }
+
+/** The same number for the same company every time, to vary how companies look. */
+export function pick(id, choices) {
+  let hash = 0;
+  for (const ch of String(id)) hash = (hash * 31 + ch.codePointAt(0)) >>> 0;
+  return hash % choices;
+}
+
+/** Best rated first, then the most reviewed. Companies without reviews go last, in the order they had. */
+export const byRating = (companies) =>
+  [...companies].sort((a, b) => (b.avg_overall ?? 0) - (a.avg_overall ?? 0) || (b.review_count ?? 0) - (a.review_count ?? 0));
+
+/** Reviewed companies to look at after one without reviews: the same type if there are any, else the best rated. */
+export function alike(companies, company, n) {
+  const reviewed = byRating(companies.filter((c) => c.id !== company.id && c.review_count > 0));
+  const same = reviewed.filter((c) => c.business_type === company.business_type);
+  return { same: same.length > 0, companies: (same.length ? same : reviewed).slice(0, n) };
+}

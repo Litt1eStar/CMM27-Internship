@@ -38,8 +38,11 @@ const listQuery = z.object({
   recommended: z.enum(['true']).optional(),
 });
 
-// Escape LIKE wildcards so user input is matched literally.
-const escapeLike = (s) => s.replace(/[\\%_]/g, (c) => `\\${c}`);
+/** Whether a company's name, or a position seniors had there, contains the text. `positions` never has hidden reviews. */
+const matches = (text) => {
+  const q = text.toLowerCase();
+  return (company) => [company.name, ...company.positions].some((s) => s.toLowerCase().includes(q));
+};
 
 /** GET /api/business-types */
 router.get(
@@ -60,7 +63,6 @@ router.get(
     const query = parse(listQuery, req.query);
     let request = supabase.from('company_directory').select('*').order('name');
 
-    if (query.q) request = request.ilike('name', `%${escapeLike(query.q)}%`);
     if (query.types) {
       const ids = query.types.split(',').map(Number).filter((n) => Number.isInteger(n) && n > 0);
       if (ids.length) request = request.in('business_type_id', ids);
@@ -71,7 +73,9 @@ router.get(
     if (query.paid) request = request.eq('is_paid', true);
     if (query.recommended) request = request.eq('is_recommended', true);
 
-    res.json({ data: (await withPositions(unwrap(await request))).map(forViewer(req.profile)) });
+    let companies = await withPositions(unwrap(await request));
+    if (query.q) companies = companies.filter(matches(query.q));
+    res.json({ data: companies.map(forViewer(req.profile)) });
   })
 );
 

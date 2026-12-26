@@ -145,7 +145,7 @@ All `/api` routes need `Authorization: Bearer <supabase access token>`. Errors a
 | Method | Path | Who | Description |
 |---|---|---|---|
 | GET | `/api/business-types` | all | The 12 JobDB business types |
-| GET | `/api/companies?q=&types=1,2&mode=ONSITE\|ONLINE\|HYBRID\|ALL&source=SENIOR\|CLASSMATE\|ALL&paid=true&recommended=true` | all linked | Search and filter the directory. Includes the `positions` seniors had, from visible reviews |
+| GET | `/api/companies?q=&types=1,2&mode=ONSITE\|ONLINE\|HYBRID\|ALL&source=SENIOR\|CLASSMATE\|ALL&paid=true&recommended=true` | all linked | Search and filter the directory. `q` matches names and positions. Includes the `positions` seniors had, from visible reviews |
 | GET | `/api/companies/:id` | all linked | One company |
 | GET | `/api/companies/:id/reviews` | all linked | Senior reviews. Advisors also get hidden ones, marked `is_hidden` |
 | POST | `/api/companies` | student | Add a company (`name, business_type_id, work_mode, source_type, url?, note?`) |

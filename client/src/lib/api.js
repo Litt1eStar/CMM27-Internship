@@ -53,12 +53,16 @@ const qs = (params) => {
   return s ? `?${s}` : '';
 };
 
+let everything = null;
+
 export const api = {
   me: () => request('GET', '/api/auth/me'),
   link: (student_id) => request('POST', '/api/auth/link', { student_id }),
 
   businessTypes: () => request('GET', '/api/business-types'),
   companies: (params = {}) => request('GET', `/api/companies${qs(params)}`),
+  /** Every company. Parts of a page that need the list at the same time share one request. */
+  allCompanies: () => (everything ??= api.companies().finally(() => { everything = null; })),
   company: (id) => request('GET', `/api/companies/${id}`),
   companyReviews: (id) => request('GET', `/api/companies/${id}/reviews`),
   createCompany: (body) => request('POST', '/api/companies', body),

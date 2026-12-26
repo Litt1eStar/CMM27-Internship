@@ -42,10 +42,10 @@ export function PageHead({ number, loading, stale, title, sub, children }) {
   );
 }
 
-export const SearchField = ({ label, value, onChange }) => (
+export const SearchField = ({ label, placeholder = label, value, onChange }) => (
   <label className="relative block min-w-0 flex-1">
     <span className="pointer-events-none absolute inset-y-0 left-3.5 flex items-center text-muted"><SearchIcon /></span>
-    <input type="search" maxLength={100} className="field pl-11" aria-label={label} placeholder={label} value={value} onChange={(e) => onChange(e.target.value)} />
+    <input type="search" maxLength={100} className="field pl-11" aria-label={label} placeholder={placeholder} value={value} onChange={(e) => onChange(e.target.value)} />
   </label>
 );
 
@@ -58,10 +58,11 @@ export const LoadingLine = () => (
 );
 
 /** How many rows the list below has, read out when it changes, and a way back to all of them. */
-export const ResultLine = ({ n, unit, filtered, stale, onClear }) => (
+export const ResultLine = ({ n, unit, filtered, stale, onClear, children }) => (
   <div className="flex min-h-11 items-center gap-4">
     <p role="status" className={`hint dim ${stale ? 'stale' : ''}`}>{filtered ? 'พบ' : 'ทั้งหมด'} <CountTo value={n} /> {unit}</p>
     {filtered && <button type="button" className="link min-h-11" onClick={onClear}>ล้างตัวกรองทั้งหมด</button>}
+    {children}
   </div>
 );
 

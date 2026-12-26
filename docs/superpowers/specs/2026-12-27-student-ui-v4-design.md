@@ -39,6 +39,12 @@ Everything else in v3 still applies: API rules, privacy of reviews and favourite
 - **Company list (students and advisors):** picture, name, positions seniors had, rating, heart.
 - **Favourites:** picture cards. A removed company leaves every list at once: its card shrinks away, the next ones hop into its place
   one after another, and a message offers เลิกทำ (undo) for 6 seconds.
+- **Company list:** business types as picture tiles that filter the list (types without companies are left out). Search finds names and
+  positions, marks the match and lists it first; hidden reviews never count. The list can be sorted by rating.
+- **Living pictures:** opening a company moves one part of its drawing once (under a second), after the page change. A pale shape behind
+  the drawing, chosen from the company's ID, keeps companies of one type from looking the same.
+- **No dead ends:** an empty search offers the same words in all companies and positions that exist; a company without reviews offers
+  reviewed ones like it; empty favourites lead to recommended companies; a page that can't load offers a retry and a way on.
 - **Navigation:** always visible. From 768px it stays at the top: orange over the home page's desk, white after it.
 - **Movement:** the desk folds into the line at the top when leaving home and opens on return; a company's picture box grows into the
   company header; a saved company's picture flies to the favourites tab; the menu line slides between tabs. Each page change takes
