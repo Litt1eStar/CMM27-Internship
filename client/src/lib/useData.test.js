@@ -3,7 +3,7 @@ import { DATA_KEY, readSavedData } from './savedData';
 import { PROFILE_KEY, saveProfile } from './savedProfile';
 import { clearData, openSavedData, peekData, prefetchData, primeData } from './useData';
 
-const student = { profile: { role: 'STUDENT' } };
+const student = { profile: { id: 'u1', role: 'STUDENT' } };
 const progress = { current_status: 'RESUME_DONE' };
 let disk;
 
@@ -79,6 +79,17 @@ test('an advisor signing in removes what a student left', () => {
   visit();
   saveProfile('adv', { profile: { role: 'ADVISOR' } });
   expect(disk.has(DATA_KEY)).toBe(false);
+});
+
+test("an account linked to another student record loses the first one's data", () => {
+  visit();
+  saveProfile('a', student); // the same record: kept
+  expect(disk.has(DATA_KEY)).toBe(true);
+  saveProfile('a', { profile: { id: 'u2', role: 'STUDENT' } });
+  expect(disk.has(DATA_KEY)).toBe(false);
+  visit();
+  saveProfile('a', { needsLink: true, profile: null });
+  expect(disk.size).toBe(0);
 });
 
 test('damaged data, or data from another release, is ignored', () => {

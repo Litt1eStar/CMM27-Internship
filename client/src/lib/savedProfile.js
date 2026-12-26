@@ -13,10 +13,10 @@ export function savedProfile(userId) {
   }
 }
 
-/** Without a linked profile it is removed. The saved pages (savedData.js) are only kept beside a student's profile. */
+/** Without a linked profile it is removed. The saved pages (savedData.js) are only kept beside the student's profile they belong to. */
 export function saveProfile(userId, me) {
   try {
-    if (me?.profile?.role !== 'STUDENT') localStorage.removeItem(DATA_KEY);
+    if (me?.profile?.role !== 'STUDENT' || savedProfile(userId)?.profile.id !== me.profile.id) localStorage.removeItem(DATA_KEY);
     if (me && !me.needsLink) localStorage.setItem(PROFILE_KEY, JSON.stringify({ userId, me }));
     else localStorage.removeItem(PROFILE_KEY);
   } catch {
