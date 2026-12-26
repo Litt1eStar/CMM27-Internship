@@ -1,10 +1,11 @@
 import { useState } from 'react';
 import CompanyMark from '../../components/CompanyMark';
 import { CheckIcon } from '../../components/Icons';
+import MovingList from '../../components/MovingList';
 import PageLink from '../../components/PageLink';
 import { RollingSteps, StepsBar } from '../../components/Progress';
 import { useToast } from '../../components/Toast';
-import { ErrorNote, SkeletonRows, Timeline } from '../../components/ui';
+import { ErrorNote, Loading, SkeletonCompanies, SkeletonRows, Timeline } from '../../components/ui';
 import { api } from '../../lib/api';
 import { newest } from '../../lib/companies';
 import { companyMove } from '../../lib/companyMove';
@@ -16,7 +17,7 @@ import { reducedMotion, useEntrance } from '../../lib/useEntrance';
 import ActionSheet from './ActionSheet';
 import ConfirmedScreen from './ConfirmedScreen';
 
-function Banner({ progress, saving, onAction }) {
+function Banner({ progress, loading, saving, onAction }) {
   const done = progress ? stepsDone(progress) : 0;
   const [title, sub] = progress ? headline(progress) : ['', ''];
   const name = (progress?.full_name || '').trim().split(/\s+/)[0];
@@ -24,6 +25,15 @@ function Banner({ progress, saving, onAction }) {
     <section className="on-brand relative -mt-px bg-brand text-white">
       <div className="wrap flex min-h-[340px] flex-col gap-6 pt-6 pb-8 md:min-h-[380px] md:pb-12">
         <h1 className="text-lg font-medium">{name ? `สวัสดี ${name}` : 'ความคืบหน้าของฉัน'}</h1>
+        {!progress && loading && (
+          <Loading className="mt-auto flex flex-col gap-6 [&_.skeleton]:bg-white/25">
+            <div className="flex flex-col gap-5 md:flex-row md:items-end md:gap-10">
+              <div className="skeleton h-[100px] w-40 md:h-[158px] md:w-64" />
+              <div className="flex-1"><div className="skeleton h-8 w-3/5" /><div className="skeleton mt-3 h-5 w-4/5 max-w-md" /></div>
+            </div>
+            <div className="skeleton h-2" />
+          </Loading>
+        )}
         {progress && (
           <>
             <div className="mt-auto flex flex-col gap-x-10 gap-y-5 md:flex-row md:items-end">
@@ -80,7 +90,7 @@ function Steps({ progress, events }) {
 function NewCompany({ company: c }) {
   const move = companyMove(c);
   return (
-    <li className="row flex items-center gap-4 py-3">
+    <li data-id={c.id} className="row flex items-center gap-4 py-3">
       <CompanyMark name={c.name} data-move="mark" style={move.mark} />
       <div className="min-w-0 leading-snug">
         <PageLink to={`/companies/${c.id}`} onGo={move.open} className="row-link font-medium"><span data-move="name" className="inline-block" style={move.name}>{c.name}</span></PageLink>
@@ -100,12 +110,12 @@ function NewCompanies() {
         <PageLink to="/companies" className="link">ดูทั้งหมด</PageLink>
       </div>
       {error && !data && <ErrorNote onRetry={reload}>{error}</ErrorNote>}
-      {!data && !error && <SkeletonRows count={5} />}
+      {!data && !error && <SkeletonCompanies count={5} short />}
       {data?.length === 0 && <p className="text-muted">ยังไม่มีบริษัทในทำเนียบ</p>}
       {data?.length > 0 && (
-        <ul className={`rows ${enter} border-y border-line`}>
+        <MovingList ids={newest(data, 5).map((c) => c.id)} className={`rows ${enter} border-y border-line`}>
           {newest(data, 5).map((c) => <NewCompany key={c.id} company={c} />)}
-        </ul>
+        </MovingList>
       )}
     </section>
   );
@@ -135,7 +145,7 @@ export default function StudentHomePage() {
   const events = timeline.data ?? [];
   return (
     <>
-      <Banner progress={progress.data} onAction={setAction} saving={saving} />
+      <Banner progress={progress.data} loading={!progress.error} onAction={setAction} saving={saving} />
       <div className="wrap pt-8 md:pt-12">
         {error && <div className="mb-8"><ErrorNote onRetry={reload}>{error}</ErrorNote></div>}
         <div className="grid items-start gap-x-16 gap-y-10 md:grid-cols-[1.25fr_1fr]">

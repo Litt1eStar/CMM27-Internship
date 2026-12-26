@@ -1,14 +1,17 @@
 import { useEffect, useState } from 'react';
 import { useSearchParams } from 'react-router';
+import CountTo from '../../components/CountTo';
 import { FilterIcon, PlusIcon } from '../../components/Icons';
+import MovingList from '../../components/MovingList';
 import PageLink from '../../components/PageLink';
 import { useToast } from '../../components/Toast';
-import { Count, ErrorNote, PageHead, SearchField, SkeletonRows, Status } from '../../components/ui';
+import { Count, ErrorNote, Loading, LoadingLine, PageHead, ResultLine, SearchField, SkeletonRows, Status } from '../../components/ui';
 import { api } from '../../lib/api';
 import { EMPTY_ROSTER, rosterFilterCount, rosterFromUrl, rosterQuery, rosterSearch } from '../../lib/roster';
 import { STATUS, STATUS_ORDER, isReady } from '../../lib/status';
 import { useData } from '../../lib/useData';
 import { useEntrance } from '../../lib/useEntrance';
+import { useListTop } from '../../lib/useListTop';
 import AddStudentSheet from './AddStudentSheet';
 import RosterFilterSheet from './RosterFilterSheet';
 
@@ -19,15 +22,15 @@ function StatusBar({ metrics: m, selected, onPick }) {
     <section aria-label="สถานะของนักศึกษาในรุ่น">
       <div aria-hidden="true" className="flex h-12 gap-0.5 overflow-hidden rounded md:h-16">
         {STATUS_ORDER.filter((k) => m.by_status[k] > 0).map((k, i) => (
-          <div key={k} className={`min-w-1.5 ${enter && 'grow-x'}`} style={{ flex: m.by_status[k], background: STATUS[k].color, '--i': i * 2 }} />
+          <div key={k} className={`min-w-1.5 transition-[flex-grow] duration-500 ${enter && 'grow-x'}`} style={{ flex: m.by_status[k], background: STATUS[k].color, '--i': i * 2 }} />
         ))}
       </div>
       <div className={`${enter} mt-3 grid gap-x-3 md:grid-cols-5`}>
         {STATUS_ORDER.map((k) => (
           <button key={k} type="button" aria-pressed={selected === k} onClick={() => onPick(selected === k ? 'ALL' : k)}
-            className={`flex min-h-11 items-center justify-between gap-1 rounded border-b-[3px] px-2 py-1 text-left md:flex-col-reverse md:items-start md:justify-end ${selected === k ? 'border-ink bg-wash font-medium' : 'border-transparent hover:bg-wash'}`}>
+            className={`flex min-h-11 items-center justify-between gap-1 rounded transition-colors duration-200 border-b-[3px] px-2 py-1 text-left md:flex-col-reverse md:items-start md:justify-end ${selected === k ? 'border-ink bg-wash font-medium' : 'border-transparent hover:bg-wash'}`}>
             <Status value={k} />
-            <span className="num text-2xl md:text-[34px]">{m.by_status[k]}</span>
+            <span className="num text-2xl md:text-[34px]"><CountTo value={m.by_status[k]} /></span>
           </button>
         ))}
       </div>
@@ -35,7 +38,7 @@ function StatusBar({ metrics: m, selected, onPick }) {
         {[['เอกสารครบแต่ยังไม่ยื่น', m.ready_to_apply], ['ทำ Resume แล้วทั้งหมด', m.resume_done], ['ทำ Portfolio แล้วทั้งหมด', m.portfolio_done]].map(([label, n], i) => (
           <div key={label} className="flex gap-2">
             <dt className={i ? 'text-muted' : ''}>{label}</dt>
-            <dd className={`font-semibold ${i ? '' : 'text-brand-deep'}`}>{n} คน</dd>
+            <dd className={`font-semibold ${i ? '' : 'text-brand-deep'}`}><CountTo value={n} /> คน</dd>
           </div>
         ))}
       </dl>
@@ -43,20 +46,27 @@ function StatusBar({ metrics: m, selected, onPick }) {
   );
 }
 
+const SkeletonStatus = () => (
+  <Loading className="min-h-[386px] md:min-h-[215px]">
+    <div className="skeleton h-12 md:h-16" />
+    <div className="mt-6 grid gap-x-8 gap-y-6 md:grid-cols-5">{[0, 1, 2, 3, 4].map((i) => <div key={i} className="skeleton h-5" />)}</div>
+  </Loading>
+);
+
 const Doc = ({ name, done }) => (
   <span className={done ? '' : 'text-muted'}><span className="md:hidden">{name} </span>{done ? 'ทำแล้ว' : 'ยังไม่ทำ'}</span>
 );
 
 // Rows are grids at every width, because Safari can't place the row link inside a real table row.
 // The roles keep it a table for screen readers.
-function Roster({ rows }) {
+function Roster({ rows, stale }) {
   const enter = useEntrance('roster');
   return (
-    <table role="table" className="roster">
+    <table role="table" className="roster" hidden={rows.length === 0}>
       <thead role="rowgroup"><tr role="row"><th role="columnheader">รหัสนักศึกษา</th><th role="columnheader">ชื่อ</th><th role="columnheader">สถานะ</th><th role="columnheader">Resume</th><th role="columnheader">Portfolio</th></tr></thead>
-      <tbody role="rowgroup" className={enter}>
+      <MovingList as="tbody" role="rowgroup" ids={rows.map((r) => r.id)} stale={stale} className={enter}>
         {rows.map((r) => (
-          <tr key={r.id} role="row" className="row">
+          <tr key={r.id} data-id={r.id} role="row" className="row">
             <td role="cell" className="text-muted tabular-nums max-md:order-2 max-md:text-sm">{r.student_id}{!r.is_linked && <span className="md:block md:text-sm"><span className="md:hidden">, </span>ยังไม่เข้าระบบ</span>}</td>
             <td role="cell" className="max-md:order-1"><PageLink to={`/students/${r.id}`} className="row-link text-[17px] font-medium">{r.full_name || 'ไม่มีชื่อ'}</PageLink></td>
             <td role="cell" className="max-md:order-3"><Status value={r.current_status} />{isReady(r) && <div className="text-sm text-brand-deep">ครบแต่ยังไม่ยื่น</div>}</td>
@@ -64,7 +74,7 @@ function Roster({ rows }) {
             <td role="cell" className="max-md:order-5 max-md:text-sm"><Doc name="Portfolio" done={r.is_portfolio_ready} /></td>
           </tr>
         ))}
-      </tbody>
+      </MovingList>
     </table>
   );
 }
@@ -79,6 +89,7 @@ export default function AdvisorHomePage() {
   const roster = useData(`roster?${rosterSearch(filters)}`, () => api.roster(rosterQuery(filters)), { keep: true });
   const m = metrics.data;
   const rows = roster.data;
+  const top = useListTop(rosterSearch(filters));
 
   const apply = (f) => setParams(rosterSearch(f), { replace: true });
   useEffect(() => {
@@ -94,26 +105,23 @@ export default function AdvisorHomePage() {
 
   return (
     <div className="wrap">
-      <PageHead number={m?.total ?? ' '} title="นักศึกษาในรุ่น" sub={m && `ยืนยันที่ฝึกงานแล้ว ${m.by_status.INTERNSHIP_CONFIRMED} คน เข้าระบบแล้ว ${m.linked_accounts} คน`}>
+      <PageHead number={m?.total} loading={!metrics.error} title="นักศึกษาในรุ่น" sub={m && `ยืนยันที่ฝึกงานแล้ว ${m.by_status.INTERNSHIP_CONFIRMED} คน เข้าระบบแล้ว ${m.linked_accounts} คน`}>
         <button type="button" className="btn btn-main" onClick={() => setSheet('add')}><PlusIcon />เพิ่มนักศึกษา</button>
       </PageHead>
       {error && <div className="mb-4"><ErrorNote onRetry={reload}>{error}</ErrorNote></div>}
-      {m ? <StatusBar metrics={m} selected={filters.status} onPick={(status) => apply({ ...filters, status })} /> : !error && <div className="skeleton h-40" />}
+      {m ? <StatusBar metrics={m} selected={filters.status} onPick={(status) => apply({ ...filters, status })} /> : !metrics.error && <SkeletonStatus />}
 
+      <div ref={top} />
       <div className="sticky top-0 z-20 -mx-4 mt-6 flex gap-2 border-b border-line bg-white px-4 py-3 md:mx-0 md:px-0">
         <SearchField label="ค้นหารหัสหรือชื่อ" value={search} onChange={setSearch} />
         <button type="button" className="btn btn-line px-4" onClick={() => setSheet('filter')}><FilterIcon />ตัวกรอง<Count n={rosterFilterCount(filters)} /></button>
+        {roster.stale && <LoadingLine />}
       </div>
 
-      {rows && (
-        <div className="flex min-h-11 items-center gap-4">
-          <h2 className="hint">{filtered ? `พบ ${rows.length} คน` : `ทั้งหมด ${rows.length} คน`}</h2>
-          {filtered && <button type="button" className="link min-h-11" onClick={() => { setSearch(''); apply(EMPTY_ROSTER); }}>ล้างตัวกรองทั้งหมด</button>}
-        </div>
-      )}
-      {!rows && !error && <SkeletonRows count={8} />}
-      {rows?.length > 0 && <Roster rows={rows} />}
-      {rows?.length === 0 && <p className="border-t border-line py-10">{filtered ? 'ไม่พบนักศึกษาที่ตรงกับตัวกรอง' : 'ยังไม่มีนักศึกษาในรายชื่อ'}</p>}
+      {rows && <ResultLine n={rows.length} unit="คน" filtered={filtered} stale={roster.stale} onClear={() => { setSearch(''); apply(EMPTY_ROSTER); }} />}
+      {!rows && !roster.error && <SkeletonRows count={8} />}
+      {rows && <Roster rows={rows} stale={roster.stale} />}
+      {rows?.length === 0 && <p className={`arrive dim border-t border-line py-10 ${roster.stale ? 'stale' : ''}`}>{filtered ? 'ไม่พบนักศึกษาที่ตรงกับตัวกรอง' : 'ยังไม่มีนักศึกษาในรายชื่อ'}</p>}
 
       {sheet === 'filter' && <RosterFilterSheet filters={filters} onClose={() => setSheet(null)} onApply={(f) => { apply(f); setSheet(null); }} />}
       {sheet === 'add' && (

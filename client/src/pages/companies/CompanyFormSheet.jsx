@@ -60,7 +60,7 @@ export default function CompanyFormSheet({ company, types, onClose, onSaved }) {
     <Sheet title={company ? 'แก้ไขบริษัท' : 'เพิ่มบริษัท'} onClose={busy ? undefined : onClose} onSubmit={save}
       footer={<>
         <CloseButton disabled={busy}>ยกเลิก</CloseButton>
-        <button type="submit" className="btn btn-main" disabled={!form.name.trim() || !form.business_type_id || busy}>{busy ? 'กำลังบันทึก' : 'บันทึก'}</button>
+        <button type="submit" className="btn btn-main" disabled={!form.name.trim() || !form.business_type_id || !types.data || busy}>{busy ? 'กำลังบันทึก' : 'บันทึก'}</button>
       </>}>
       <div className="flex flex-col gap-5">
         <Field label="ชื่อบริษัท" error={nameError}>
@@ -68,12 +68,14 @@ export default function CompanyFormSheet({ company, types, onClose, onSaved }) {
             onChange={(e) => { setNameError(null); set('name')(e); }} />
         </Field>
         <Field label="ประเภทธุรกิจ">
-          <select className="field appearance-none pr-10" required value={form.business_type_id} onChange={set('business_type_id')}>
-            <option value="" disabled>เลือกประเภทธุรกิจ</option>
-            {types.map((t) => <option key={t.id} value={t.id}>{t.name_th}</option>)}
+          <select className="field appearance-none pr-10" required disabled={!types.data} value={form.business_type_id} onChange={set('business_type_id')}>
+            {!types.data && <option value={form.business_type_id}>{types.error ? 'โหลดประเภทธุรกิจไม่ได้' : 'กำลังโหลด'}</option>}
+            {types.data && <option value="" disabled>เลือกประเภทธุรกิจ</option>}
+            {types.data?.map((t) => <option key={t.id} value={t.id}>{t.name_th}</option>)}
           </select>
           <span className="pointer-events-none absolute inset-y-0 right-3 flex items-center"><ChevronDownIcon /></span>
         </Field>
+        {!types.data && types.error && <ErrorNote onRetry={types.reload}>โหลดประเภทธุรกิจไม่ได้</ErrorNote>}
         <div><FilterGroup title="รูปแบบการฝึกงาน" options={MODES} selected={form.work_mode} onPick={(work_mode) => setForm((f) => ({ ...f, work_mode }))} /></div>
         <Field label="เว็บไซต์บริษัท" optional>
           <input className="field" inputMode="url" autoCapitalize="off" placeholder="example.com" value={form.url} onChange={set('url')} />

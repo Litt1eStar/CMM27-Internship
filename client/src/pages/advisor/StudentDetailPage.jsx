@@ -3,7 +3,7 @@ import { useParams } from 'react-router';
 import { BackLink } from '../../components/PageLink';
 import Sheet, { CloseButton } from '../../components/Sheet';
 import { useToast } from '../../components/Toast';
-import { ErrorNote, SkeletonRows, Status, Timeline } from '../../components/ui';
+import { ErrorNote, Loading, SkeletonRows, Status, Timeline } from '../../components/ui';
 import { api } from '../../lib/api';
 import { errorText } from '../../lib/errors';
 import { formatThaiDateTime } from '../../lib/format';
@@ -54,7 +54,7 @@ export default function StudentDetailPage() {
     <div className="wrap pt-4 md:pt-8">
       <BackLink to="/" />
       {error && <ErrorNote onRetry={reload}>{error}</ErrorNote>}
-      {!s && !error && <SkeletonRows />}
+      {!s && !error && <><Loading className="pt-2 pb-8"><div className="skeleton h-10 w-3/5" /><div className="skeleton mt-3 h-4 w-2/5" /></Loading><SkeletonRows count={5} /></>}
       {s && (
         <>
           <h1 className="mt-2 text-[30px] leading-tight font-semibold md:text-[42px]">{s.full_name || 'ไม่มีชื่อ'}</h1>

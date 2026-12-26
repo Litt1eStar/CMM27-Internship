@@ -1,6 +1,7 @@
 import Drawing from '../../components/Drawing';
+import MovingList from '../../components/MovingList';
 import PageLink from '../../components/PageLink';
-import { ErrorNote, PageHead, SkeletonRows } from '../../components/ui';
+import { ErrorNote, PageHead, SkeletonCompanies } from '../../components/ui';
 import { useData } from '../../lib/useData';
 import { useEntrance } from '../../lib/useEntrance';
 import { useFavorites } from '../../lib/useFavorites';
@@ -13,9 +14,9 @@ export default function FavoritesPage() {
   const enter = useEntrance('favorites', Boolean(data));
   return (
     <div className="wrap">
-      <PageHead number={ids?.size ?? ' '} title="รายการโปรด" sub="เฉพาะคุณเท่านั้นที่เห็นรายการนี้ในเว็บ" />
+      <PageHead number={ids?.size} loading={!error} title="รายการโปรด" sub="เฉพาะคุณเท่านั้นที่เห็นรายการนี้ในเว็บ" />
       {error && <ErrorNote onRetry={reload}>{error}</ErrorNote>}
-      {!data && !error && <SkeletonRows />}
+      {!data && !error && <SkeletonCompanies />}
       {data?.length === 0 && (
         <div className="border-t border-line py-14 text-center">
           <Drawing kind="heart" />
@@ -24,7 +25,7 @@ export default function FavoritesPage() {
           <PageLink to="/companies" className="btn btn-main">ดูบริษัททั้งหมด</PageLink>
         </div>
       )}
-      {data?.length > 0 && <ul className={`rows ${enter} border-t border-line`}>{data.map((c) => <CompanyRow key={c.id} company={c} />)}</ul>}
+      {data && <MovingList ids={data.map((c) => c.id)} className={`rows ${enter} border-t border-line`}>{data.map((c) => <CompanyRow key={c.id} company={c} />)}</MovingList>}
     </div>
   );
 }

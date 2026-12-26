@@ -57,6 +57,14 @@ async (page) => {
   let reviews = [
     review('v1', 'c1'),
     review('v2', 'c1', { position: 'UX/UI Designer', rating_overall: 5, daily_pay: 'OVER_300', reply_time: 'มากกว่า 2 สัปดาห์', disliked: null, tools: 'Figma, Miro', start_time: null }),
+    // Long answers, a position with brackets, and missing answers.
+    review('v4', 'c1', {
+      position: 'ผู้ช่วยผลิตวิดีโอ (Assistant Video Producer)', rating_overall: 3, recommended: false,
+      work_description: 'ถ่ายและตัดคลิปสั้นสำหรับเพจของบริษัท เริ่มจากรับโจทย์จากหัวหน้าทีม เขียนสตอรี่บอร์ด เตรียมอุปกรณ์ ออกกอง แล้วกลับมาตัดต่อเอง '.repeat(3),
+      liked: 'ได้ลองทำทุกขั้นตอนของงานจริง พี่ในทีมช่วยดูงานให้ทุกวันศุกร์และอธิบายว่าควรแก้ตรงไหน '.repeat(16),
+      disliked: 'บางสัปดาห์มีงานเข้ามาพร้อมกันหลายชิ้น ทำให้ต้องจัดลำดับเองว่าจะทำอะไรก่อน '.repeat(5),
+      preparation: null,
+    }),
     review('v3', 'c3', { rating_overall: 2, recommended: false, daily_pay: 'NONE' }),
     ...Array.from({ length: 12 }, (_, i) => review(`w${i}`, `d${i}`, { rating_overall: (i % 5) + 1 })),
   ];

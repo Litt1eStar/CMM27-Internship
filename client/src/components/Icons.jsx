@@ -23,6 +23,12 @@ export const HeartIcon = ({ filled, ...p }) => (
   </Svg>
 );
 
+export const BriefcaseIcon = (p) => <Svg {...p}><path d="M3 8h18v12H3zM8 8V4h8v4M3 13h18" /></Svg>;
+export const BulbIcon = (p) => <Svg {...p}><path d="M9 18h6M10 21.5h4M8.5 15A6.5 6.5 0 1 1 15.5 15c-.5.6-.5 1.5-.5 3H9c0-1.5 0-2.4-.5-3z" /></Svg>;
+const THUMB = 'M7 10v11M15 5.9 14 10h5.8a2 2 0 0 1 1.9 2.6l-2.3 7A2 2 0 0 1 17.5 21H4a2 2 0 0 1-2-2v-7a2 2 0 0 1 2-2h2.8a2 2 0 0 0 1.8-1.1L12 2a3.1 3.1 0 0 1 3 3.9z';
+export const LikeIcon = (p) => <Svg {...p}><path d={THUMB} /></Svg>;
+export const DislikeIcon = (p) => <Svg {...p}><path d={THUMB} transform="rotate(180 12 12)" /></Svg>;
+
 export const StepsIcon = (p) => <Svg {...p}><path d="M3.5 6.5 5 8l3-3.5M3.5 16.5 5 18l3-3.5M12 6.5h9M12 16.5h9" /></Svg>;
 export const ChartIcon = (p) => <Svg {...p}><path d="M4 20h16M7 20v-6M12 20V5M17 20v-9" /></Svg>;
 export const BuildingIcon = (p) => <Svg {...p}><path d="M5 21V3h14v18M3 21h18M9 7.5h1M14 7.5h1M9 11.5h1M14 11.5h1M10 21v-5h4v5" /></Svg>;

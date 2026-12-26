@@ -10,6 +10,8 @@ export class ApiError extends Error {
   }
 }
 
+const READ_TIMEOUT_MS = 20_000;
+
 async function request(method, path, body) {
   const { data, error } = await supabase.auth.getSession();
   if (isAuthOutage(error)) throw new ApiError(0, 'AUTH_UNAVAILABLE', 'Sign-in service unreachable');
@@ -25,13 +27,18 @@ async function request(method, path, body) {
         ...(token ? { Authorization: `Bearer ${token}` } : {}),
       },
       body: body ? JSON.stringify(body) : undefined,
+      // A read that never ends would show a loading page forever. Writes may still go through, so they aren't cut off.
+      signal: method === 'GET' ? AbortSignal.timeout?.(READ_TIMEOUT_MS) : undefined,
     });
   } catch {
     throw new ApiError(0, 'NETWORK', 'Network error');
   }
 
   if (res.status === 204) return null;
-  const json = await res.json().catch(() => ({}));
+  const json = await res.json().catch(() => {
+    if (res.ok && method === 'GET') throw new ApiError(0, 'NETWORK', 'Incomplete answer');
+    return {};
+  });
   if (!res.ok) {
     const e = json.error || {};
     throw new ApiError(res.status, e.code || 'HTTP_ERROR', e.message || res.statusText, e.details);

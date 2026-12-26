@@ -236,3 +236,16 @@ above, this section wins.
   from our own site; the loading screen is in `index.html`.
 - **Website:** the last profile is kept in the browser until sign-out, so a returning user sees their page while
   it is checked again. It only decides what to draw.
+
+## Amendment (2026-12-26): reading reviews, data changes and loading
+
+- **Reviews:** each review starts with a tinted band holding the position, working hours and, when a company has
+  several reviews, that senior's rating and recommendation. Answers have an icon and a small coloured label, beside the
+  text on wide screens. Answers over 7 lines are folded to 5 with "อ่านต่อ". The seniors' words are never changed.
+- **Data changes:** while a new filter loads, the old rows dim and a line runs under the filter bar. Then rows that
+  stay slide to their new place, new rows fade in (`components/MovingList.jsx`) and numbers count to their new value
+  (`components/CountTo.jsx`). Loading the same rows again moves nothing. If the reader is further down, the page
+  returns to the top of the list.
+- **A filter that fails to load** shows the error, never the previous filter's rows.
+- **Loading:** placeholders have the shape of the content and appear only after a short wait. A read that takes over
+  20 seconds counts as failed, and failed data loads again by itself when the connection returns.

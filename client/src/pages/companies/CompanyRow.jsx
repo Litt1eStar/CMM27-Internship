@@ -35,7 +35,7 @@ export function FavoriteButton({ company, wide = false }) {
 export default function CompanyRow({ company: c }) {
   const move = companyMove(c);
   return (
-    <li className="row grid grid-cols-[44px_1fr_auto] items-center gap-x-4 py-3 md:grid-cols-[44px_1.5fr_1.3fr_80px_150px_44px] md:gap-x-5">
+    <li data-id={c.id} className="row grid grid-cols-[44px_1fr_auto] items-center gap-x-4 py-3 md:grid-cols-[44px_1.5fr_1.3fr_80px_150px_44px] md:gap-x-5">
       <span className="self-start max-md:row-span-3 md:self-center"><CompanyMark name={c.name} data-move="mark" style={move.mark} /></span>
       <PageLink to={`/companies/${c.id}`} onGo={move.open} className="row-link min-w-0 text-[17px] leading-snug font-medium break-words">
         <span data-move="name" className="inline-block" style={move.name}>{c.name}</span>

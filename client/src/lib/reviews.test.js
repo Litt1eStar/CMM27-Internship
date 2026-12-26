@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest';
-import { splitList, summarize, workHours } from './reviews';
+import { splitList, splitPosition, summarize, workHours } from './reviews';
 
 const review = (extra) => ({
   rating_overall: 4, rating_mentoring: 5, recommended: true, daily_pay: 'NONE', reply_time: '1-2 สัปดาห์', tools: 'Figma', ...extra,
@@ -28,4 +28,11 @@ test('list answers split at commas outside brackets', () => {
 test('working hours', () => {
   expect(workHours({ start_time: '09:00:00', end_time: '18:00:00' })).toBe('09:00–18:00 น.');
   expect(workHours({ start_time: null, end_time: '18:00:00' })).toBeNull();
+});
+
+test('position names with a part in brackets', () => {
+  expect(splitPosition('นักออกแบบ (Designer)')).toEqual({ name: 'นักออกแบบ', extra: 'Designer' });
+  expect(splitPosition('3D Artist')).toEqual({ name: '3D Artist', extra: null });
+  expect(splitPosition('(QA) Tester')).toEqual({ name: '(QA) Tester', extra: null });
+  expect(splitPosition(null)).toEqual({ name: 'ไม่ระบุตำแหน่ง', extra: null });
 });

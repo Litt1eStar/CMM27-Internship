@@ -1,7 +1,9 @@
 import { useEffect } from 'react';
 import { haptic } from '../lib/feedback';
 import { STATUS } from '../lib/status';
+import CountTo from './CountTo';
 import { AlertIcon, SearchIcon } from './Icons';
+import MovingList from './MovingList';
 
 export const Chip = ({ selected, ...props }) => <button type="button" className="chip" aria-pressed={selected} {...props} />;
 
@@ -25,11 +27,12 @@ export const Status = ({ value }) => (
   </span>
 );
 
-/** White page header: big orange number, title, and the page's main button. */
-export function PageHead({ number, title, sub, children }) {
+/** White page header: big orange number, title, and the page's main button. `stale`: the number is about to change. */
+export function PageHead({ number, loading, stale, title, sub, children }) {
   return (
     <div className="flex flex-wrap items-end gap-x-5 gap-y-4 pt-6 pb-5 md:pt-10">
-      {number !== undefined && <div className="num text-[56px] text-brand md:text-[80px]">{number}</div>}
+      {number !== undefined && <div className={`num dim text-[56px] text-brand md:text-[80px] ${stale ? 'stale' : ''}`}><CountTo value={number} /></div>}
+      {number === undefined && loading && <div className="loading skeleton h-[50px] w-16 md:h-[72px] md:w-24" />}
       <div className="min-w-0 flex-1">
         <h1 className="h-page">{title}</h1>
         {sub && <p className="text-muted">{sub}</p>}
@@ -49,25 +52,58 @@ export const SearchField = ({ label, value, onChange }) => (
 export const Count = ({ n }) =>
   n > 0 && <span className="flex size-6 items-center justify-center rounded-full bg-brand text-sm font-semibold text-white">{n}</span>;
 
-export function SkeletonRows({ count = 6 }) {
-  return (
-    <div role="status" aria-label="กำลังโหลด" className="rows">
-      {Array.from({ length: count }, (_, i) => (
-        <div key={i} className="flex items-center gap-6 py-5">
-          <div className="skeleton h-5 flex-[2]" />
-          <div className="skeleton h-4 flex-1" />
+/** Under a filter bar (which must be positioned) while the list for a new filter loads. */
+export const LoadingLine = () => (
+  <div className="loading absolute inset-x-0 -bottom-px h-0.5 overflow-hidden"><div className="boot-bar h-full w-1/3 bg-brand" /></div>
+);
+
+/** How many rows the list below has, read out when it changes, and a way back to all of them. */
+export const ResultLine = ({ n, unit, filtered, stale, onClear }) => (
+  <div className="flex min-h-11 items-center gap-4">
+    <p role="status" className={`hint dim ${stale ? 'stale' : ''}`}>{filtered ? 'พบ' : 'ทั้งหมด'} <CountTo value={n} /> {unit}</p>
+    {filtered && <button type="button" className="link min-h-11" onClick={onClear}>ล้างตัวกรองทั้งหมด</button>}
+  </div>
+);
+
+/** Grey stand-in for content that hasn't loaded. Its children are .skeleton blocks shaped like the content. */
+export const Loading = ({ className = '', children }) => (
+  <div role="status" aria-label="กำลังโหลด" className={`loading ${className}`}>{children}</div>
+);
+
+const WIDTHS = ['w-3/5', 'w-2/5', 'w-1/2', 'w-1/3']; // uneven, like real names
+
+export const SkeletonRows = ({ count = 6 }) => (
+  <Loading className="rows">
+    {Array.from({ length: count }, (_, i) => (
+      <div key={i} className="flex items-center gap-6 py-5">
+        <div className="flex-[2]"><div className={`skeleton h-5 ${WIDTHS[i % 4]}`} /></div>
+        <div className="skeleton h-4 flex-1" />
+      </div>
+    ))}
+  </Loading>
+);
+
+/** Same shape as a company row. `short` is the two-line one on the home page. */
+export const SkeletonCompanies = ({ count = 6, short = false }) => (
+  <Loading className="rows">
+    {Array.from({ length: count }, (_, i) => (
+      <div key={i} className={`flex gap-4 py-3 md:items-center ${short ? '' : 'min-h-[90px] md:min-h-0'}`}>
+        <div className="skeleton size-11 flex-none" />
+        <div className="flex flex-1 flex-col gap-2.5 pt-1">
+          <div className={`skeleton h-4 ${WIDTHS[i % 4]}`} />
+          <div className="skeleton h-3 w-1/4" />
         </div>
-      ))}
-    </div>
-  );
-}
+      </div>
+    ))}
+  </Loading>
+);
 
 /** Dated entries, oldest first. items: { id, title, time, color, note } */
 export function Timeline({ items }) {
   return (
-    <ol className="relative">
+    <MovingList as="ol" ids={items.map((e) => e.id)} className="relative">
       {items.map((e, i) => (
-        <li key={e.id} className="relative flex gap-4 pb-5 last:pb-0">
+        <li key={e.id} data-id={e.id} className="relative flex gap-4 pb-5 last:pb-0">
           {i < items.length - 1 && <span className="absolute top-3 -bottom-1.5 left-[5px] w-0.5 bg-line" />}
           <span className="relative mt-1.5 size-3 flex-none rounded-full" style={{ background: e.color }} />
           <div>
@@ -77,6 +113,6 @@ export function Timeline({ items }) {
           </div>
         </li>
       ))}
-    </ol>
+    </MovingList>
   );
 }

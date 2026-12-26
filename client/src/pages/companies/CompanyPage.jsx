@@ -4,16 +4,18 @@ import CompanyMark from '../../components/CompanyMark';
 import { EditIcon, ExternalIcon } from '../../components/Icons';
 import { BackLink } from '../../components/PageLink';
 import { useToast } from '../../components/Toast';
-import { ErrorNote, SkeletonRows } from '../../components/ui';
+import CountTo from '../../components/CountTo';
+import { ErrorNote, Loading } from '../../components/ui';
 import { api } from '../../lib/api';
 import { useAuth } from '../../lib/auth';
 import { MODE_LABEL, SOURCE_LABEL, displayUrl } from '../../lib/companies';
 import { errorText } from '../../lib/errors';
-import { summarize, workHours } from '../../lib/reviews';
+import { summarize } from '../../lib/reviews';
 import { useData } from '../../lib/useData';
 import { useEntrance } from '../../lib/useEntrance';
 import CompanyFormSheet from './CompanyFormSheet';
 import { FavoriteButton } from './CompanyRow';
+import Review, { SkeletonReviews } from './Review';
 
 const Fact = ({ label, values }) => (
   <div>
@@ -26,7 +28,7 @@ function Facts({ s }) {
   return (
     <div className="flex flex-col gap-x-14 gap-y-6 border-y border-line py-6 md:flex-row md:items-center">
       <div className="flex items-end gap-4">
-        <div className="num text-[72px] text-brand md:text-[88px]">{s.overall}</div>
+        <div className="num text-[72px] text-brand md:text-[88px]"><CountTo value={s.overall} /></div>
         <div className="hint leading-snug">คะแนนเต็ม 5<br />จากรุ่นพี่ {s.count} คน</div>
       </div>
       <dl className="grid flex-1 grid-cols-2 gap-x-6 gap-y-4 lg:grid-cols-4">
@@ -59,7 +61,7 @@ function Details({ s, id }) {
               <dt>{r.label}</dt>
               <dd className="font-semibold tabular-nums">{r.value.toFixed(1)}</dd>
               <div aria-hidden="true" className="col-span-2 mt-1 h-1.5 rounded-sm bg-line">
-                <div className={`h-full rounded-sm bg-brand ${enter && 'grow-x'}`} style={{ width: `${(r.value / 5) * 100}%`, '--i': i }} />
+                <div className={`h-full rounded-sm bg-brand transition-[width] duration-500 ${enter && 'grow-x'}`} style={{ width: `${(r.value / 5) * 100}%`, '--i': i }} />
               </div>
             </div>
           ))}
@@ -73,39 +75,12 @@ function Details({ s, id }) {
   );
 }
 
-const Answer = ({ label, children }) =>
-  children && (
-    <div>
-      <h4 className="font-medium">{label}</h4>
-      <p className="break-words whitespace-pre-line">{children}</p>
-    </div>
-  );
-
-function Review({ review: r, onToggleHidden }) {
-  const [busy, setBusy] = useState(false);
-  async function toggle() {
-    setBusy(true);
-    await onToggleHidden(r);
-    setBusy(false);
-  }
-  const hours = workHours(r);
-  return (
-    <article className="py-6 first:pt-0">
-      {r.is_hidden && <p className="mb-2 font-medium text-danger">นักศึกษาไม่เห็นรีวิวนี้</p>}
-      <h3 className="text-lg font-semibold">{r.position || 'ไม่ระบุตำแหน่ง'}</h3>
-      {hours && <p className="hint">เวลางาน {hours}</p>}
-      <div className="mt-3 flex max-w-[68ch] flex-col gap-4">
-        <Answer label="งานที่ทำ">{r.work_description}</Answer>
-        <Answer label="สิ่งที่ประทับใจ">{r.liked}</Answer>
-        <Answer label="สิ่งที่ไม่ชอบ">{r.disliked}</Answer>
-        <Answer label="สิ่งที่ควรเตรียม">{r.preparation}</Answer>
-      </div>
-      {onToggleHidden && (
-        <button type="button" className="btn btn-line mt-4" disabled={busy} onClick={toggle}>{r.is_hidden ? 'แสดงให้นักศึกษาเห็น' : 'ซ่อนรีวิวนี้'}</button>
-      )}
-    </article>
-  );
-}
+const SkeletonHead = () => (
+  <Loading className="flex flex-col gap-4 pt-2 pb-6 md:flex-row md:gap-6">
+    <div className="skeleton size-14 md:size-[72px]" />
+    <div className="flex-1"><div className="skeleton h-8 w-3/5 md:h-11" /><div className="skeleton mt-4 h-4 w-2/5" /></div>
+  </Loading>
+);
 
 export default function CompanyPage() {
   const { id } = useParams();
@@ -133,7 +108,7 @@ export default function CompanyPage() {
     <div className="wrap pt-4 md:pt-8">
       <BackLink to="/companies" />
       {company.error && <ErrorNote onRetry={company.reload}>{company.error}</ErrorNote>}
-      {!c && !company.error && <SkeletonRows />}
+      {!c && !company.error && <><SkeletonHead /><SkeletonReviews /></>}
       {c && (
         <>
           <div className="flex flex-col gap-4 pt-2 pb-6 md:flex-row md:items-start md:gap-6">
@@ -161,7 +136,7 @@ export default function CompanyPage() {
           )}
 
           {reviews.error && <ErrorNote onRetry={reviews.reload}>{reviews.error}</ErrorNote>}
-          {!reviews.data && !reviews.error && <SkeletonRows />}
+          {!reviews.data && !reviews.error && <SkeletonReviews />}
           {summary && <Facts s={summary} />}
           {reviews.data?.length === 0 && (
             <div className="border-t border-line py-8">
@@ -174,14 +149,14 @@ export default function CompanyPage() {
               {summary ? <Details s={summary} id={id} /> : <p className="text-muted">รีวิวทั้งหมดของบริษัทนี้ถูกซ่อนอยู่</p>}
               <section>
                 <h2 className="h-section mb-3">ประสบการณ์ของรุ่นพี่</h2>
-                <div className="rows">{reviews.data.map((r) => <Review key={r.id} review={r} onToggleHidden={advisor ? toggleHidden : undefined} />)}</div>
+                <div className="flex flex-col gap-6">{reviews.data.map((r) => <Review key={r.id} review={r} alone={reviews.data.length === 1} onToggleHidden={advisor ? toggleHidden : undefined} />)}</div>
               </section>
             </div>
           )}
         </>
       )}
       {editing && (
-        <CompanyFormSheet company={c} types={types.data ?? []} onClose={() => setEditing(false)}
+        <CompanyFormSheet company={c} types={types} onClose={() => setEditing(false)}
           onSaved={() => { setEditing(false); company.reload(); toast('บันทึกการแก้ไขแล้ว'); }} />
       )}
     </div>

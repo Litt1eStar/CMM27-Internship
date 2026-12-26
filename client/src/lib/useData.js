@@ -10,8 +10,9 @@ export const clearData = () => cache.clear();
 export const primeData = (key, data) => cache.set(key, data);
 
 /**
- * Loads `{ data }` for a key. `keep` shows the previous key's data until the new one arrives,
- * which suits lists being filtered but not pages about one thing.
+ * Loads `{ data }` for a key. `keep` shows the previous key's data until the new one arrives, which
+ * suits lists being filtered but not pages about one thing. `stale` is true during that time.
+ * A key that fails to load has no data: the previous key's would look like its answer.
  */
 export function useData(key, load, { keep = false } = {}) {
   const [state, setState] = useState({ key, data: cache.get(key), error: null });
@@ -21,6 +22,8 @@ export function useData(key, load, { keep = false } = {}) {
 
   const reload = useCallback(async () => {
     const mine = (ticket.current = {});
+    // Trying again after a failure: back to the loading placeholder.
+    setState((s) => (s.key === key && s.error && s.data === undefined ? { ...s, error: null } : s));
     try {
       const { data } = await loader.current();
       if (ticket.current !== mine) return; // replaced by a newer request, or the page is gone
@@ -28,9 +31,9 @@ export function useData(key, load, { keep = false } = {}) {
       setState({ key, data, error: null });
     } catch (err) {
       if (ticket.current !== mine) return;
-      setState((s) => ({ key, data: cache.get(key) ?? (keep ? s.data : undefined), error: errorText(err) }));
+      setState({ key, data: cache.get(key), error: errorText(err) });
     }
-  }, [key, keep]);
+  }, [key]);
 
   useEffect(() => {
     reload();
@@ -39,6 +42,16 @@ export function useData(key, load, { keep = false } = {}) {
     };
   }, [reload]);
 
-  if (state.key === key) return { ...state, reload };
-  return { data: cache.get(key) ?? (keep ? state.data : undefined), error: null, reload };
+  // Something failed and the connection is back: load it without being asked.
+  const failed = state.key === key && Boolean(state.error);
+  useEffect(() => {
+    if (!failed) return undefined;
+    window.addEventListener('online', reload);
+    return () => window.removeEventListener('online', reload);
+  }, [failed, reload]);
+
+  if (state.key === key) return { ...state, stale: false, reload };
+  if (cache.has(key)) return { data: cache.get(key), error: null, stale: false, reload };
+  const data = keep ? state.data : undefined;
+  return { data, error: null, stale: data !== undefined, reload };
 }

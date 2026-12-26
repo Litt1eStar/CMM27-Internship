@@ -116,7 +116,7 @@
     background: var(--color-paper);
     line-height: 1.3;
     text-align: left;
-    transition: transform 0.15s ease-out;
+    transition: transform 0.15s ease-out, background-color 0.2s, border-color 0.2s, color 0.2s;
   }
   .chip[aria-pressed='true'] {
     border-color: var(--color-ink);
@@ -149,6 +149,14 @@
     min-height: 96px;
     padding-block: 12px;
     resize: vertical;
+  }
+  /* Long Thai answers: more room between lines, because marks sit above and below the letters. */
+  .prose-thai {
+    max-width: 62ch;
+    font-size: 16px;
+    line-height: 1.8;
+    overflow-wrap: break-word;
+    white-space: pre-line;
   }
   .hint {
     font-size: 14px;
@@ -210,6 +218,21 @@
     border-radius: 4px;
     background: var(--color-line);
     animation: pulse 1.4s ease-in-out infinite;
+  }
+  /* Placeholders wait a moment, so fast answers don't flash them. */
+  .loading {
+    animation: fade-in 0.2s 0.12s backwards;
+  }
+  /* The previous answer, while the one for the new filter loads. */
+  .dim {
+    transition: opacity 0.2s;
+  }
+  .dim.stale {
+    opacity: 0.4;
+    transition-delay: 0.12s;
+  }
+  .arrive {
+    animation: rise 0.35s cubic-bezier(0.2, 0.8, 0.2, 1);
   }
   .boot-bar {
     animation: boot 1.1s ease-in-out infinite;

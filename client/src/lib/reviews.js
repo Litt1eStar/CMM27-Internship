@@ -54,5 +54,11 @@ export function summarize(reviews) {
   };
 }
 
+/** "นักออกแบบ (Designer)" → the name and the part in brackets, which is shown smaller. */
+export function splitPosition(position) {
+  const [, name, extra] = position?.trim().match(/^([^()]+?)\s*\(([^()]+)\)$/) ?? [];
+  return name ? { name, extra: extra.trim() } : { name: position?.trim() || 'ไม่ระบุตำแหน่ง', extra: null };
+}
+
 const hhmm = (t) => t.slice(0, 5);
 export const workHours = (r) => (r.start_time && r.end_time ? `${hhmm(r.start_time)}–${hhmm(r.end_time)} น.` : null);
