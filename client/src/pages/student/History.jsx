@@ -13,8 +13,8 @@ const PAPER_OF = {
 /** The start has no paper of its own, so it gets a flag. */
 const Flag = () => (
   <svg aria-hidden="true" viewBox="0 0 56 56" className="block size-full">
-    <path d="M17 10h4v46h-4z" fill="#231815" />
-    <path d="M21 12h25l-7 9 7 9H21z" fill="#c9430f" />
+    <path d="M14 10h4v46h-4z" fill="#231815" />
+    <path d="M18 12h25l-7 9 7 9H18z" fill="#c9430f" />
   </svg>
 );
 
