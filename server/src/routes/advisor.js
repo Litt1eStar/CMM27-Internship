@@ -2,6 +2,7 @@ import { Router } from 'express';
 import { z } from 'zod';
 import { supabase } from '../lib/supabase.js';
 import { HttpError, asyncHandler, parse, unwrap } from '../lib/errors.js';
+import { directory } from '../lib/directory.js';
 import { REVIEW_COLUMNS } from '../lib/reviews.js';
 import { requireProfile } from '../middleware/auth.js';
 
@@ -124,18 +125,18 @@ router.patch(
   '/reviews/:id',
   asyncHandler(async (req, res) => {
     const { is_hidden } = parse(z.object({ is_hidden: z.boolean() }), req.body);
-    const updated = unwrap(
-      await supabase
-        .from('company_reviews')
-        .update({
-          is_hidden,
-          hidden_by: is_hidden ? req.profile.id : null,
-          hidden_at: is_hidden ? new Date().toISOString() : null,
-        })
-        .eq('id', req.params.id)
-        .select([...REVIEW_COLUMNS, 'is_hidden'].join(','))
-        .maybeSingle()
-    );
+    const answer = await supabase
+      .from('company_reviews')
+      .update({
+        is_hidden,
+        hidden_by: is_hidden ? req.profile.id : null,
+        hidden_at: is_hidden ? new Date().toISOString() : null,
+      })
+      .eq('id', req.params.id)
+      .select([...REVIEW_COLUMNS, 'is_hidden'].join(','))
+      .maybeSingle();
+    directory.clear(); // ratings and positions leave hidden reviews out
+    const updated = unwrap(answer);
     if (!updated) throw new HttpError(404, 'NOT_FOUND', 'Review not found');
     res.json({ data: updated });
   })

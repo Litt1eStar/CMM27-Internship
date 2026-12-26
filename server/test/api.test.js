@@ -31,12 +31,13 @@ function reset() {
   tables.company_favorites = [{ user_id: 'u2', company_id: 'c1', created_at: '2026-01-01' }];
 }
 
-let stub, server, base;
+let stub, server, base, directory;
 before(async () => {
   stub = await startStub({ tables, tokens });
   process.env.SUPABASE_URL = stub.url;
   process.env.SUPABASE_SERVICE_ROLE_KEY = 'stub-key';
   const { app } = await import('../src/app.js'); // after the env is set
+  ({ directory } = await import('../src/lib/directory.js'));
   server = app.listen(0, '127.0.0.1');
   await new Promise((resolve) => server.once('listening', resolve));
   base = `http://127.0.0.1:${server.address().port}`;
@@ -45,7 +46,10 @@ after(() => {
   server.close();
   stub.close();
 });
-beforeEach(reset);
+beforeEach(() => {
+  reset();
+  directory.clear();
+});
 
 async function call(who, method, path, body) {
   const res = await fetch(base + path, {
@@ -230,4 +234,59 @@ test('search finds names and visible positions, literally and in any case', asyn
   assert.deepEqual(await search('somchai', 'PIXEL'), ['c1']);
   assert.deepEqual(await search('somchai', '%'), []);
   for (const who of ['somchai', 'advisor']) assert.deepEqual(await search(who, 'secret'), [], who);
+});
+
+// --- the company list kept in memory ---------------------------------
+test('the kept list never gives a student what an advisor may see', async () => {
+  const notes = async (who, path) => [(await call(who, 'GET', path)).data].flat().map((c) => c.note);
+  await call('kamonwan', 'GET', '/api/companies');
+  for (const path of ['/api/companies', '/api/companies/c1']) {
+    assert.equal((await notes('advisor', path))[0], 'from survey', path);
+    assert.equal((await notes('somchai', path))[0], null, path);
+  }
+  assert.deepEqual(await notes('kamonwan', '/api/me/favorites'), [null]);
+  assert.equal((await notes('advisor', '/api/companies'))[0], 'from survey');
+});
+
+test('changes made in the app show in the list at once', async () => {
+  const list = async () => (await call('somchai', 'GET', '/api/companies')).data;
+  assert.deepEqual((await list())[0].positions, ['Designer']);
+  await call('advisor', 'PATCH', '/api/advisor/reviews/r1', { is_hidden: true });
+  assert.deepEqual((await list())[0].positions, []);
+
+  tables.company_directory[1].name = 'Renamed'; // what the view would show after the edit
+  assert.equal((await list())[1].name, 'Mock Media');
+  await call('kamonwan', 'PATCH', '/api/companies/c2', { name: 'Renamed' });
+  assert.equal((await list())[1].name, 'Renamed');
+
+  tables.company_directory.push({ id: 'c3', name: 'New Co', source_type: 'CLASSMATE', created_by: 'u1' });
+  assert.equal((await list()).length, 2);
+  await call('somchai', 'POST', '/api/companies', { name: 'New Co', business_type_id: 4, work_mode: 'ONSITE', source_type: 'CLASSMATE' });
+  assert.equal((await list()).length, 3);
+});
+
+test('a company added outside the app can be opened and saved before the list is read again', async () => {
+  await call('somchai', 'GET', '/api/companies');
+  tables.company_directory.push({ id: 'c9', name: 'Imported', source_type: 'SENIOR', note: 'from survey', created_by: 'adv' });
+  assert.deepEqual([(await call('somchai', 'GET', '/api/companies/c9')).data].map((c) => [c.name, c.note]), [['Imported', null]]);
+  await call('somchai', 'PUT', '/api/me/favorites/c9');
+  assert.deepEqual(ids(await call('somchai', 'GET', '/api/me/favorites')), ['c9']);
+  assert.equal((await call('somchai', 'GET', '/api/companies/nope')).status, 404);
+});
+
+test('types, work mode and source filters', async () => {
+  Object.assign(tables.company_directory[0], { business_type_id: 1, work_mode: 'ONSITE' });
+  Object.assign(tables.company_directory[1], { business_type_id: 4, work_mode: 'ONLINE' });
+  const found = async (query) => ids(await call('somchai', 'GET', `/api/companies?${query}`));
+  assert.deepEqual(await found('types=4,9'), ['c2']);
+  assert.deepEqual(await found('types=x'), ['c1', 'c2']);
+  assert.deepEqual(await found('mode=ONSITE'), ['c1']);
+  assert.deepEqual(await found('mode=ALL&source=CLASSMATE'), ['c2']);
+  assert.deepEqual(await found('mode=ONSITE&source=CLASSMATE'), []);
+});
+
+test('a role taken away counts from the next request', async () => {
+  assert.equal((await call('advisor', 'GET', '/api/companies/c1/reviews')).data.length, 2);
+  tables.users.find((u) => u.id === 'adv').role = 'STUDENT';
+  assert.equal((await call('advisor', 'GET', '/api/advisor/metrics')).status, 403);
 });

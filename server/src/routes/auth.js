@@ -3,7 +3,7 @@ import { z } from 'zod';
 import { supabase } from '../lib/supabase.js';
 import { HttpError, asyncHandler, parse, unwrap } from '../lib/errors.js';
 import { emailMatchesStudent } from '../lib/nameMatch.js';
-import { isStudentEmail } from '../middleware/auth.js';
+import { forgetLookup, isStudentEmail } from '../middleware/auth.js';
 
 const router = Router();
 
@@ -78,6 +78,7 @@ router.post(
           .select('*')
           .single()
       );
+      forgetLookup(req.authUser.id);
       return res.status(201).json({ profile: created });
     }
 
@@ -102,6 +103,7 @@ router.post(
         .select('*')
         .maybeSingle()
     );
+    forgetLookup(req.authUser.id);
     if (!linked) throw new HttpError(409, 'ALREADY_CLAIMED', 'This student ID was just linked by another account');
 
     res.json({ profile: linked });

@@ -23,8 +23,23 @@ const verifyToken = createTokenCache(async (token) => {
   };
 });
 
-const findProfile = async (authUserId) =>
-  unwrap(await supabase.from('users').select('*').eq('auth_user_id', authUserId).maybeSingle());
+// A page load sends several requests at once: those that arrive during a lookup share its answer.
+// Nothing is kept afterwards, so roles and links are still read from the database.
+const lookups = new Map(); // auth user ID -> promise
+
+function findProfile(authUserId) {
+  if (!lookups.has(authUserId)) {
+    const lookup = (async () =>
+      unwrap(await supabase.from('users').select('*').eq('auth_user_id', authUserId).maybeSingle()))();
+    lookups.set(authUserId, lookup);
+    const done = () => lookups.get(authUserId) === lookup && lookups.delete(authUserId);
+    lookup.then(done, done);
+  }
+  return lookups.get(authUserId);
+}
+
+/** Call after linking an account: a lookup that started before it would still say "not linked". */
+export const forgetLookup = (authUserId) => lookups.delete(authUserId);
 
 /**
  * Verifies the Supabase access token (from Google sign-in), checks the email
@@ -59,6 +74,7 @@ export const authenticate = asyncHandler(async (req, _res, next) => {
       .is('auth_user_id', null);
     if (!isStudentEmail(authUser.email)) link = link.eq('role', 'ADVISOR');
     profile = unwrap(await link.select('*').maybeSingle());
+    forgetLookup(authUser.id);
   }
 
   const allowed = isStudentEmail(authUser.email) || profile?.role === 'ADVISOR';

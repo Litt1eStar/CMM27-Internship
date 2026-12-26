@@ -2,7 +2,8 @@ import { Router } from 'express';
 import { z } from 'zod';
 import { supabase } from '../lib/supabase.js';
 import { HttpError, asyncHandler, parse, unwrap } from '../lib/errors.js';
-import { REVIEW_COLUMNS, forViewer, withPositions } from '../lib/reviews.js';
+import { directory } from '../lib/directory.js';
+import { REVIEW_COLUMNS, forViewer } from '../lib/reviews.js';
 import { requireProfile } from '../middleware/auth.js';
 
 const router = Router();
@@ -61,20 +62,16 @@ router.get(
   requireProfile(),
   asyncHandler(async (req, res) => {
     const query = parse(listQuery, req.query);
-    let request = supabase.from('company_directory').select('*').order('name');
-
-    if (query.types) {
-      const ids = query.types.split(',').map(Number).filter((n) => Number.isInteger(n) && n > 0);
-      if (ids.length) request = request.in('business_type_id', ids);
-    }
-    if (query.mode && query.mode !== 'ALL') request = request.eq('work_mode', query.mode);
-    if (query.source && query.source !== 'ALL') request = request.eq('source_type', query.source);
-
-    if (query.paid) request = request.eq('is_paid', true);
-    if (query.recommended) request = request.eq('is_recommended', true);
-
-    let companies = await withPositions(unwrap(await request));
-    if (query.q) companies = companies.filter(matches(query.q));
+    const types = (query.types ?? '').split(',').map(Number).filter((n) => Number.isInteger(n) && n > 0);
+    const found = query.q ? matches(query.q) : () => true;
+    const companies = (await directory.all()).filter((c) =>
+      (!types.length || types.includes(c.business_type_id)) &&
+      (!query.mode || query.mode === 'ALL' || c.work_mode === query.mode) &&
+      (!query.source || query.source === 'ALL' || c.source_type === query.source) &&
+      (!query.paid || c.is_paid) &&
+      (!query.recommended || c.is_recommended) &&
+      found(c)
+    );
     res.json({ data: companies.map(forViewer(req.profile)) });
   })
 );
@@ -84,9 +81,10 @@ router.get(
   '/companies/:id',
   requireProfile(),
   asyncHandler(async (req, res) => {
-    const data = unwrap(
-      await supabase.from('company_directory').select('*').eq('id', req.params.id).maybeSingle()
-    );
+    // One added outside the API may not be in the list yet.
+    const data =
+      (await directory.all()).find((c) => c.id === req.params.id) ??
+      unwrap(await supabase.from('company_directory').select('*').eq('id', req.params.id).maybeSingle());
     if (!data) throw new HttpError(404, 'NOT_FOUND', 'Company not found');
     res.json({ data: forViewer(req.profile)(data) });
   })
@@ -120,6 +118,7 @@ router.post(
       .insert({ ...body, note: body.note || null, created_by: req.profile.id })
       .select('id')
       .single();
+    directory.clear();
     if (error?.code === '23505') {
       throw new HttpError(409, 'DUPLICATE_NAME', 'A company with this name already exists');
     }
@@ -151,6 +150,7 @@ router.patch(
     const body = parse(companyBody.partial(), req.body);
     if (!Object.keys(body).length) throw new HttpError(400, 'VALIDATION_ERROR', 'Nothing to update');
     const { error } = await supabase.from('companies').update(body).eq('id', req.params.id);
+    directory.clear();
     if (error?.code === '23505') {
       throw new HttpError(409, 'DUPLICATE_NAME', 'A company with this name already exists');
     }
