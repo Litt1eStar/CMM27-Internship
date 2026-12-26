@@ -34,7 +34,7 @@ until plan 2, so **don't merge to `main` after plan 1 alone**.
 | # | Task | Status |
 |---|---|---|
 | 1 | Local SQL checks | ✅ |
-| 2 | Reviews and favourites tables | ⬜ |
+| 2 | Reviews and favourites tables | ✅ |
 | 3 | Testable API | ⬜ |
 | 4 | Name matching | ⬜ |
 | 5 | Linking check | ⬜ |
@@ -158,7 +158,7 @@ Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>"
 - Modify: `supabase/admin/reset_test_data.sql`
 - Test: `supabase/tests/rules.sql`
 
-- [ ] **Step 1: Add the failing rule tests**
+- [x] **Step 1: Add the failing rule tests**
 
 Apply to `supabase/tests/rules.sql`:
 
@@ -208,7 +208,7 @@ Apply to `supabase/tests/rules.sql`:
    assert (select count(*) from jsonb_object_keys(m->'by_status')) = 5, 'metrics has 5 statuses';
 ```
 
-- [ ] **Step 2: Check that they fail**
+- [x] **Step 2: Check that they fail**
 
 ```bash
 cd server && npm run test:sql
@@ -216,7 +216,7 @@ cd server && npm run test:sql
 
 Expected: `FAIL  tests/rules.sql` with `relation "public.company_reviews" does not exist`.
 
-- [ ] **Step 3: Write the migration**
+- [x] **Step 3: Write the migration**
 
 Create `supabase/migrations/003_reviews_and_favorites.sql`:
 
@@ -333,7 +333,7 @@ revoke execute on function public.company_favorites_students_only() from public,
 commit;
 ```
 
-- [ ] **Step 4: Check that everything passes**
+- [x] **Step 4: Check that everything passes**
 
 ```bash
 cd server && npm run test:sql
@@ -341,7 +341,7 @@ cd server && npm run test:sql
 
 Expected: four `ok` lines. **Don't run the migration on Supabase**: that is a release step that needs the user's approval.
 
-- [ ] **Step 5: Keep the reset script working**
+- [x] **Step 5: Keep the reset script working**
 
 `truncate` fails when another table references the truncated one, so the new tables must be listed too.
 
@@ -362,7 +362,7 @@ Apply to `supabase/admin/reset_test_data.sql`:
    alter table public.status_timeline_logs enable trigger status_timeline_logs_no_truncate;
 ```
 
-- [ ] **Step 6: Commit**
+- [x] **Step 6: Commit**
 
 ```bash
 git add supabase
