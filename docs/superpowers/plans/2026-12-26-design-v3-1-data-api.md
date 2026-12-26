@@ -16,8 +16,8 @@
 
 | Plan | Covers | Status |
 |---|---|---|
-| **1 (this file)** | Database, API, linking check, review import | ⬜ |
-| 2 (written after plan 1 is built) | All pages in the new look, favourites and company pages, connection fix, removals, visual checks, release steps | ⬜ |
+| **1 (this file)** | Database, API, linking check, review import | ✅ |
+| [2](2026-12-26-design-v3-2-website.md) | All pages in the new look, favourites and company pages, connection fix, removals, visual checks, release steps | ✅ (release steps pending) |
 
 Both plans ship together in one release from `design-v3`. The current client still calls the removed delete route
 until plan 2, so **don't merge to `main` after plan 1 alone**.

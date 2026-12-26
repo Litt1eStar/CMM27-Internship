@@ -1,3 +1,4 @@
+import { isAuthOutage } from './session';
 import { supabase } from './supabase';
 
 export class ApiError extends Error {
@@ -10,7 +11,8 @@ export class ApiError extends Error {
 }
 
 async function request(method, path, body) {
-  const { data } = await supabase.auth.getSession();
+  const { data, error } = await supabase.auth.getSession();
+  if (isAuthOutage(error)) throw new ApiError(0, 'AUTH_UNAVAILABLE', 'Sign-in service unreachable');
   const token = data.session?.access_token;
 
   let res;
@@ -50,17 +52,23 @@ export const api = {
 
   businessTypes: () => request('GET', '/api/business-types'),
   companies: (params = {}) => request('GET', `/api/companies${qs(params)}`),
+  company: (id) => request('GET', `/api/companies/${id}`),
+  companyReviews: (id) => request('GET', `/api/companies/${id}/reviews`),
   createCompany: (body) => request('POST', '/api/companies', body),
   updateCompany: (id, body) => request('PATCH', `/api/companies/${id}`, body),
-  deleteCompany: (id) => request('DELETE', `/api/companies/${id}`),
 
   myProgress: () => request('GET', '/api/me/progress'),
   myTimeline: () => request('GET', '/api/me/timeline'),
   applyAction: (action) => request('POST', '/api/me/actions', { action }),
 
+  favorites: () => request('GET', '/api/me/favorites'),
+  saveFavorite: (id) => request('PUT', `/api/me/favorites/${id}`),
+  removeFavorite: (id) => request('DELETE', `/api/me/favorites/${id}`),
+
   metrics: () => request('GET', '/api/advisor/metrics'),
   roster: (params = {}) => request('GET', `/api/advisor/students${qs(params)}`),
   studentDetail: (id) => request('GET', `/api/advisor/students/${id}`),
   addStudent: (body) => request('POST', '/api/advisor/students', body),
+  hideReview: (id, is_hidden) => request('PATCH', `/api/advisor/reviews/${id}`, { is_hidden }),
   unlinkStudent: (id) => request('POST', `/api/advisor/students/${id}/unlink`),
 };

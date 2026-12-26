@@ -19,6 +19,11 @@ export const authenticate = asyncHandler(async (req, _res, next) => {
   if (!token) throw new HttpError(401, 'UNAUTHENTICATED', 'Missing access token');
 
   const { data, error } = await supabase.auth.getUser(token);
+  // Only a rejected token means "signed out". An outage or rate limit must not end the session.
+  const rejected = error?.status >= 400 && error.status < 500 && error.status !== 429;
+  if (error && !rejected) {
+    throw new HttpError(503, 'AUTH_UNAVAILABLE', 'Sign-in service is unavailable, try again');
+  }
   if (error || !data?.user?.email) {
     throw new HttpError(401, 'UNAUTHENTICATED', 'Invalid or expired session');
   }

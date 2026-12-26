@@ -42,6 +42,7 @@ export async function startStub({ tables, tokens }) {
     };
     try {
       if (url.pathname === '/auth/v1/user') {
+        if (/outage$/.test(req.headers.authorization)) return send(503, { message: 'down' });
         const user = tokens[(req.headers.authorization ?? '').replace('Bearer ', '')];
         return user ? send(200, { ...user, user_metadata: {} }) : send(401, { message: 'invalid token' });
       }

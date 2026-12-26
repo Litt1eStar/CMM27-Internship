@@ -51,7 +51,6 @@ cd server && npm run import -- ../responses.csv [--commit]   # dry run unless --
 cd server && npm run smoke      # end-to-end API check; WRITES test data: ask first
 cd client && npm run dev        # http://localhost:5173
 cd client && npm test           # Vitest logic tests
-cd client && node scripts/make-sfx.mjs   # regenerate the UI sounds in src/assets/sfx
 cd client && npm run build
 ```
 

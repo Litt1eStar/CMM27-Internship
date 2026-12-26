@@ -184,3 +184,11 @@ test('adding a company needs a name, type and work mode', async () => {
   const saved = tables.companies.find((c) => c.name === 'New Co');
   assert.deepEqual([saved.business_type_id, saved.created_by, saved.note], [4, 'u1', null]);
 });
+
+// --- sessions --------------------------------------------------------
+test('only a rejected token counts as signed out', async () => {
+  const bad = await call('expired', 'GET', '/api/auth/me');
+  assert.deepEqual([bad.status, bad.code], [401, 'UNAUTHENTICATED']);
+  const outage = await call('outage', 'GET', '/api/auth/me');
+  assert.deepEqual([outage.status, outage.code], [503, 'AUTH_UNAVAILABLE']);
+});

@@ -1,50 +1,66 @@
-import { createContext, useCallback, useContext, useEffect, useState } from 'react';
+import { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react';
 import { supabase } from './supabase';
 import { api } from './api';
 import { errorText } from './errors';
+import { endsSession, isAuthOutage } from './session';
+import { clearData } from './useData';
 
 export const AuthContext = createContext(null);
 
 /**
- * state: loading | signedOut | needsLink | ready
+ * state: loading | signedOut | offline | needsLink | ready
  * error: { code, message, email } from the last failed sign-in (e.g. wrong domain)
  */
 export function AuthProvider({ children }) {
   const [state, setState] = useState('loading');
   const [me, setMe] = useState(null);
   const [error, setError] = useState(null);
+  const loadedFor = useRef(null); // auth user whose profile is on screen
 
-  const loadMe = useCallback(async (session) => {
-    if (!session) {
+  const loadMe = useCallback(async ({ session, error: sessionError }) => {
+    const reset = (next) => {
+      loadedFor.current = null;
+      clearData();
       setMe(null);
-      setState('signedOut');
+      setState(next);
+    };
+    if (!session) {
+      if (isAuthOutage(sessionError)) setState((s) => (s === 'ready' || s === 'needsLink' ? s : 'offline'));
+      else reset('signedOut');
       return;
     }
     try {
       const data = await api.me();
+      if (loadedFor.current !== session.user.id) clearData();
+      loadedFor.current = session.user.id;
       setMe(data);
       setError(null);
       setState(data.needsLink ? 'needsLink' : 'ready');
     } catch (err) {
-      setError({ code: err.code, message: errorText(err), email: session.user?.email ?? null });
-      await supabase.auth.signOut();
-      setMe(null);
-      setState('signedOut');
+      if (endsSession(err)) {
+        setError({ code: err.code, message: errorText(err), email: session.user?.email ?? null });
+        await supabase.auth.signOut();
+        reset('signedOut');
+      } else if (loadedFor.current !== session.user.id) {
+        reset('offline');
+      }
+      // Otherwise this was a background refresh: keep showing the page.
     }
   }, []);
 
-  useEffect(() => {
-    supabase.auth.getSession().then(({ data }) => loadMe(data.session));
-    const { data: sub } = supabase.auth.onAuthStateChange((event, session) => {
-      if (event === 'SIGNED_IN' || event === 'SIGNED_OUT') loadMe(session);
-    });
-    return () => sub.subscription.unsubscribe();
+  const refresh = useCallback(async () => {
+    const { data, error: sessionError } = await supabase.auth.getSession();
+    await loadMe({ session: data.session, error: sessionError });
   }, [loadMe]);
 
-  const refresh = useCallback(async () => {
-    const { data } = await supabase.auth.getSession();
-    await loadMe(data.session);
-  }, [loadMe]);
+  useEffect(() => {
+    refresh();
+    const { data: sub } = supabase.auth.onAuthStateChange((event, session) => {
+      // Supabase holds a lock while this runs, and loadMe needs the session: do it afterwards.
+      if (event === 'SIGNED_IN' || event === 'SIGNED_OUT') setTimeout(() => loadMe({ session }), 0);
+    });
+    return () => sub.subscription.unsubscribe();
+  }, [loadMe, refresh]);
 
   const signOut = useCallback(() => supabase.auth.signOut(), []);
 

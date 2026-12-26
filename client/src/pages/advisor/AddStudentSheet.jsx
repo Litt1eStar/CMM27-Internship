@@ -1,7 +1,7 @@
 import { useState } from 'react';
-import Sheet, { SheetCloseButton } from '../../components/Sheet';
+import Sheet, { CloseButton } from '../../components/Sheet';
 import StudentIdField from '../../components/StudentIdField';
-import { ErrorBanner } from '../../components/ui';
+import { ErrorNote } from '../../components/ui';
 import { api } from '../../lib/api';
 import { errorText } from '../../lib/errors';
 
@@ -15,7 +15,7 @@ export default function AddStudentSheet({ onClose, onAdded }) {
     setBusy(true);
     setError(null);
     try {
-      await api.addStudent({ student_id: studentId, full_name: name.trim() || undefined });
+      await api.addStudent({ student_id: studentId, full_name: name.trim() });
       onAdded(studentId);
     } catch (err) {
       setError(errorText(err));
@@ -24,20 +24,19 @@ export default function AddStudentSheet({ onClose, onAdded }) {
   }
 
   return (
-    <Sheet open onClose={busy ? undefined : onClose} label="เพิ่มนักศึกษาในรายชื่อ" grabberGap={14}>
-      <div className="flex flex-col gap-[14px] pb-[14px]">
-        <h2 className="title-sheet">เพิ่มนักศึกษาในรายชื่อ</h2>
-        <StudentIdField id="new-sid" required autoFocus value={studentId} invalid={Boolean(error)}
-          onChange={(v) => { setStudentId(v); setError(null); }} />
-        <div className="flex flex-col gap-1.5">
-          <label htmlFor="new-name" className="label">ชื่อ-นามสกุล</label>
-          <input id="new-name" className="field" maxLength={200} placeholder="เช่น สมหญิง รักเรียน" value={name} onChange={(e) => setName(e.target.value)} />
+    <Sheet title="เพิ่มนักศึกษาในรายชื่อ" onClose={busy ? undefined : onClose} onSubmit={add}
+      footer={<>
+        <CloseButton disabled={busy}>ยกเลิก</CloseButton>
+        <button type="submit" className="btn btn-main" disabled={studentId.length !== 11 || !name.trim() || busy}>{busy ? 'กำลังเพิ่ม' : 'เพิ่ม'}</button>
+      </>}>
+      <div className="flex flex-col gap-4">
+        <StudentIdField id="new-sid" value={studentId} onChange={(v) => { setStudentId(v); setError(null); }} />
+        <div>
+          <label htmlFor="new-name" className="font-medium">ชื่อ-นามสกุล ภาษาไทย</label>
+          <input id="new-name" className="field mt-1.5" maxLength={200} placeholder="เช่น สมหญิง รักเรียน" value={name} onChange={(e) => setName(e.target.value)} />
+          <p className="hint mt-1">ใช้ตรวจว่าอีเมลที่เข้าสู่ระบบเป็นของนักศึกษาคนนี้</p>
         </div>
-        {error && <ErrorBanner>{error}</ErrorBanner>}
-        <div className="mt-1 grid grid-cols-[1fr_1.6fr] gap-[10px]">
-          <SheetCloseButton className="btn btn-secondary" disabled={busy}>ยกเลิก</SheetCloseButton>
-          <button type="button" className="btn btn-primary" disabled={studentId.length !== 11 || busy} onClick={add}>เพิ่ม</button>
-        </div>
+        {error && <ErrorNote>{error}</ErrorNote>}
       </div>
     </Sheet>
   );

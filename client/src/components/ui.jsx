@@ -1,74 +1,82 @@
-import { useEffect, useState } from 'react';
-import { PlusIcon } from './Icons';
-import { feedback } from '../lib/feedback';
+import { useEffect } from 'react';
+import { haptic } from '../lib/feedback';
+import { STATUS } from '../lib/status';
+import { AlertIcon, SearchIcon } from './Icons';
 
-export function Pill({ bg, fg, small = false, className = '', children }) {
+export const Chip = ({ selected, ...props }) => <button type="button" className="chip" aria-pressed={selected} {...props} />;
+
+/** Something went wrong, with an optional ลองใหม่ button. */
+export function ErrorNote({ children, onRetry }) {
+  useEffect(() => haptic('error'), []);
   return (
-    <span className={`pill ${small ? 'pill-sm' : ''} ${className}`} style={{ background: bg, color: fg }}>
-      {children}
-    </span>
+    <div role="alert" className="flex items-start gap-3 rounded bg-danger-soft px-4 py-3 text-danger">
+      <span className="mt-0.5"><AlertIcon /></span>
+      <div className="flex-1">{children}</div>
+      {onRetry && <button type="button" className="font-semibold underline" onClick={onRetry}>ลองใหม่</button>}
+    </div>
   );
 }
 
-/** Selectable chip: selected chips are leaf green and prefixed with ✓ (design chip()). */
-export function Chip({ selected, onClick, className = '', children }) {
-  return (
-    <button type="button" className={`chip ${className}`} aria-pressed={selected} onClick={onClick}>
-      {selected && '✓ '}
-      {children}
-    </button>
-  );
-}
+/** Coloured dot and the status name. */
+export const Status = ({ value }) => (
+  <span className="inline-flex items-center gap-2">
+    <span className="size-2.5 flex-none rounded-full" style={{ background: STATUS[value].color }} />
+    {STATUS[value].label}
+  </span>
+);
 
-/** Red "!" banner (1b, 2b/2c). */
-export function ErrorBanner({ title, children }) {
-  useEffect(() => {
-    feedback.haptic('error');
-  }, []);
+/** White page header: big orange number, title, and the page's main button. */
+export function PageHead({ number, title, sub, children }) {
   return (
-    <div role="alert" className="flex items-start gap-[10px] rounded-[14px] bg-danger-soft px-[14px] py-3 text-danger">
-      <div className="mt-px flex size-[22px] flex-none items-center justify-center rounded-full bg-danger text-sm font-bold text-danger-soft">!</div>
-      <div>
-        {title && <div className="text-base font-semibold leading-[1.45]">{title}</div>}
-        {children && <div className={title ? 'mt-0.5 text-[13px]' : 'text-base leading-normal'}>{children}</div>}
+    <div className="flex flex-wrap items-end gap-x-5 gap-y-4 pt-6 pb-5 md:pt-10">
+      {number !== undefined && <div className="num text-[56px] text-brand md:text-[80px]">{number}</div>}
+      <div className="min-w-0 flex-1">
+        <h1 className="h-page">{title}</h1>
+        {sub && <p className="text-muted">{sub}</p>}
       </div>
+      {children && <div className="grid max-md:basis-full">{children}</div>}
     </div>
   );
 }
 
-/** Floating "+ label" button above the tab bar (4a, 5a). */
-export function Fab({ label, onClick }) {
+export const SearchField = ({ label, value, onChange }) => (
+  <label className="relative block min-w-0 flex-1">
+    <span className="pointer-events-none absolute inset-y-0 left-3.5 flex items-center text-muted"><SearchIcon /></span>
+    <input type="search" className="field pl-11" aria-label={label} placeholder={label} value={value} onChange={(e) => onChange(e.target.value)} />
+  </label>
+);
+
+export const Count = ({ n }) =>
+  n > 0 && <span className="flex size-6 items-center justify-center rounded-full bg-brand text-sm font-semibold text-white">{n}</span>;
+
+export function SkeletonRows({ count = 6 }) {
   return (
-    <div className="pointer-events-none fixed inset-x-0 z-30 mx-auto flex max-w-[430px] justify-end px-4"
-      style={{ bottom: 'calc(64px + env(safe-area-inset-bottom) + 16px)' }}>
-      <button type="button" onClick={onClick} data-anim="breathe"
-        className="pointer-events-auto flex h-[60px] items-center gap-[10px] rounded-[30px] bg-bloom pr-[22px] pl-[10px] text-lg font-semibold text-white shadow-[0_4px_0_#3b3a8f,0_14px_30px_-8px_rgba(106,75,234,.55)]">
-        <span className="flex size-10 items-center justify-center rounded-full bg-white/20"><PlusIcon color="#FFFFFF" /></span>
-        {label}
-      </button>
+    <div role="status" aria-label="กำลังโหลด" className="rows">
+      {Array.from({ length: count }, (_, i) => (
+        <div key={i} className="flex items-center gap-6 py-5">
+          <div className="skeleton h-5 flex-[2]" />
+          <div className="skeleton h-4 flex-1" />
+        </div>
+      ))}
     </div>
   );
 }
 
-const reducedMotion = () => window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
-
-/** Number that counts up from 0 (replaces the design's data-anim="count"). */
-export function CountUp({ value, delay = 0 }) {
-  const [shown, setShown] = useState(() => (reducedMotion() ? value : 0));
-  useEffect(() => {
-    if (reducedMotion()) {
-      setShown(value);
-      return undefined;
-    }
-    let raf;
-    const t0 = performance.now() + delay + 300;
-    const step = (now) => {
-      const p = Math.min(1, Math.max(0, (now - t0) / 900));
-      setShown(Math.round(value * (1 - (1 - p) ** 3)));
-      if (p < 1) raf = requestAnimationFrame(step);
-    };
-    raf = requestAnimationFrame(step);
-    return () => cancelAnimationFrame(raf);
-  }, [value, delay]);
-  return shown;
+/** Dated entries, oldest first. items: { id, title, time, color, note } */
+export function Timeline({ items }) {
+  return (
+    <ol className="relative">
+      {items.map((e, i) => (
+        <li key={e.id} className="relative flex gap-4 pb-5 last:pb-0">
+          {i < items.length - 1 && <span className="absolute top-3 -bottom-1.5 left-[5px] w-0.5 bg-line" />}
+          <span className="relative mt-1.5 size-3 flex-none rounded-full" style={{ background: e.color }} />
+          <div>
+            <div className="font-medium">{e.title}</div>
+            <div className="hint tabular-nums">{e.time}</div>
+            {e.note && <div className="hint">{e.note}</div>}
+          </div>
+        </li>
+      ))}
+    </ol>
+  );
 }

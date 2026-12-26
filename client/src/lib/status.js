@@ -1,86 +1,63 @@
-// Status palette and plant stages, from the design's ST / stages tables.
+// Status labels and the one colour scale used by dots and bars. The label is always shown next to it.
 export const STATUS = {
-  NOT_STARTED: { label: 'ยังไม่เตรียมตัว', bg: '#F1ECE6', fg: '#6B5A50', stage: 'seed', leaf: '#E6D8C8', bar: '#BBA898' },
-  RESUME_DONE: { label: 'ทำ Resume แล้ว', bg: '#DDF0FF', fg: '#1F5A8A', stage: 'resume', leaf: '#9CD2FF', bar: '#6DB4F0' },
-  PORTFOLIO_DONE: { label: 'ทำ Portfolio แล้ว', bg: '#EDE4FF', fg: '#5B3FA8', stage: 'portfolio', leaf: '#C9B6FF', bar: '#A58BEA' },
-  APPLICATIONS_SUBMITTED: { label: 'ยื่นแล้ว', bg: '#FFF1C9', fg: '#8A5A00', stage: 'bud', leaf: '#FFD66B', bar: '#F2C24B' },
-  INTERNSHIP_CONFIRMED: { label: 'ยืนยันที่ฝึกงาน', bg: '#D6F5E6', fg: '#146B48', stage: 'bloom', leaf: '#86D9AE', bar: '#3DBE8B' },
+  NOT_STARTED: { label: 'ยังไม่เตรียมตัว', color: '#d9cfca' },
+  RESUME_DONE: { label: 'ทำ Resume แล้ว', color: '#f3bd9f' },
+  PORTFOLIO_DONE: { label: 'ทำ Portfolio แล้ว', color: '#ea8a5b' },
+  APPLICATIONS_SUBMITTED: { label: 'ยื่นแล้ว', color: '#c9430f' },
+  INTERNSHIP_CONFIRMED: { label: 'ยืนยันที่ฝึกงาน', color: '#1f7a55' },
 };
 export const STATUS_ORDER = Object.keys(STATUS);
 
-// The 5-step strip on the student home card (StudentHome.dc).
-export const STRIP_LABELS = ['เมล็ด', 'แตกใบ', 'ใบคู่', 'ตูม', 'บาน'];
-const STAGE_STEP = { seed: 0, resume: 1, portfolio: 1, both: 2, bud: 3, bloom: 4 };
-
 export const docsComplete = (p) => p.is_resume_ready && p.is_portfolio_ready;
-export const isSubmitted = (p) =>
-  p.current_status === 'APPLICATIONS_SUBMITTED' || p.current_status === 'INTERNSHIP_CONFIRMED';
 export const isConfirmed = (p) => p.current_status === 'INTERNSHIP_CONFIRMED';
-/** Both documents done but not submitted: the design's "ครบแต่ยังไม่ยื่น". */
+export const isSubmitted = (p) => p.current_status === 'APPLICATIONS_SUBMITTED' || isConfirmed(p);
+/** Both documents done but not submitted. */
 export const isReady = (p) => docsComplete(p) && !isSubmitted(p);
 
-export function stageFor(p) {
-  if (isConfirmed(p)) return 'bloom';
-  if (isSubmitted(p)) return 'bud';
-  if (docsComplete(p)) return 'both';
-  if (p.is_resume_ready) return 'resume';
-  if (p.is_portfolio_ready) return 'portfolio';
-  return 'seed';
+/** The four steps, in display order. `event` is the timeline entry that records it. */
+export function stepsFor(p) {
+  const locked = missingDocs(p);
+  return [
+    { key: 'resume', label: 'ทำ Resume', done: p.is_resume_ready, event: 'RESUME_COMPLETED' },
+    { key: 'portfolio', label: 'ทำ Portfolio', done: p.is_portfolio_ready, event: 'PORTFOLIO_COMPLETED' },
+    {
+      key: 'submit', label: 'ยื่นสมัครฝึกงาน', done: isSubmitted(p), event: 'APPLICATIONS_SUBMITTED',
+      hint: locked.length ? `ต้องทำ ${locked.join(' และ ')} ให้เสร็จก่อน` : null,
+    },
+    {
+      key: 'confirm', label: 'ยืนยันที่ฝึกงาน', done: isConfirmed(p), event: 'INTERNSHIP_CONFIRMED',
+      hint: isSubmitted(p) ? null : 'ต้องยื่นสมัครก่อน',
+    },
+  ];
 }
 
-export const stepIndex = (p) => STAGE_STEP[stageFor(p)];
+export const stepsDone = (p) => stepsFor(p).filter((s) => s.done).length;
 
 export function missingDocs(p) {
-  const missing = [];
-  if (!p.is_resume_ready) missing.push('Resume');
-  if (!p.is_portfolio_ready) missing.push('Portfolio');
-  return missing;
+  return [!p.is_resume_ready && 'Resume', !p.is_portfolio_ready && 'Portfolio'].filter(Boolean);
 }
 
-export const lockedSubmitHint = (p) => `ต้องทำ ${missingDocs(p).join(' และ ')} ให้เสร็จก่อน`;
-
-export function homeHint(p) {
-  switch (stageFor(p)) {
-    case 'seed':
-      return 'เริ่มจากทำ Resume หรือ Portfolio ก่อนก็ได้ ทำเสร็จแล้วกดบันทึกได้เลย'; // (extrapolated)
-    case 'resume':
-    case 'portfolio':
-      return `อีกนิดเดียว! ทำ ${missingDocs(p)[0]} ให้เสร็จเพื่อปลดล็อกการยื่นสมัคร`;
-    case 'both':
-      return 'เอกสารครบแล้ว! ยื่นสมัครแล้วกด “ยื่นแล้ว” ด้านล่างได้เลย';
-    case 'bud':
-      return 'ยื่นสมัครแล้ว! ได้ที่ฝึกงานเมื่อไหร่ กด “ยืนยันที่ฝึกงาน” ด้านล่างได้เลย'; // (extrapolated)
-    default:
-      return 'ยืนยันที่ฝึกงานแล้ว ต้นกล้าบานเต็มที่!'; // (extrapolated, from 3f)
-  }
+/** What the student can record right now. Both documents are offered while neither is done. */
+export function nextActions(p) {
+  if (isConfirmed(p)) return [];
+  if (isSubmitted(p)) return ['CONFIRM'];
+  if (docsComplete(p)) return ['SUBMIT'];
+  return [!p.is_resume_ready && 'COMPLETE_RESUME', !p.is_portfolio_ready && 'COMPLETE_PORTFOLIO'].filter(Boolean);
 }
 
-export function statusPill(p) {
-  const s = STATUS[p.current_status];
-  return { label: stageFor(p) === 'both' ? `${s.label} · เอกสารครบ` : s.label, bg: s.bg, fg: s.fg };
-}
+export const ACTIONS = {
+  COMPLETE_RESUME: { button: 'ทำ Resume เสร็จแล้ว', question: 'ยืนยันว่าทำ Resume เสร็จแล้ว?', toast: 'บันทึก Resume แล้ว' },
+  COMPLETE_PORTFOLIO: { button: 'ทำ Portfolio เสร็จแล้ว', question: 'ยืนยันว่าทำ Portfolio เสร็จแล้ว?', toast: 'บันทึก Portfolio แล้ว' },
+  SUBMIT: { button: 'ยื่นสมัครแล้ว', question: 'ยืนยันว่ายื่นสมัครแล้ว?', toast: 'บันทึกการยื่นสมัครแล้ว' },
+  CONFIRM: { button: 'ได้ที่ฝึกงานแล้ว', question: 'ยืนยันว่าได้ที่ฝึกงานแล้ว?', toast: 'ยืนยันที่ฝึกงานแล้ว' },
+};
 
-/** What progress will look like after an action (used to preview the sprout). */
-export function progressAfter(p, action) {
-  switch (action) {
-    case 'COMPLETE_RESUME':
-      return { ...p, is_resume_ready: true, current_status: 'RESUME_DONE' };
-    case 'COMPLETE_PORTFOLIO':
-      return { ...p, is_portfolio_ready: true, current_status: 'PORTFOLIO_DONE' };
-    case 'SUBMIT':
-      return { ...p, current_status: 'APPLICATIONS_SUBMITTED' };
-    default:
-      return { ...p, current_status: 'INTERNSHIP_CONFIRMED' };
-  }
-}
-
-/** Success toast after an action; p is the progress returned by the API. */
-export function toastFor(action, p) {
-  if (action === 'SUBMIT') return { title: 'ยื่นสมัครแล้ว! 🎉', sub: 'ต้นกล้าออกดอกตูมแล้ว', stage: 'bud' };
-  const doc = action === 'COMPLETE_RESUME' ? 'Resume' : 'Portfolio';
-  return {
-    title: `เก่งมาก! ทำ ${doc} เสร็จแล้ว 🎉`,
-    sub: docsComplete(p) ? 'เอกสารครบ ต้นกล้าแตกใบคู่แล้ว' : 'ต้นกล้าแตกใบแรกแล้ว',
-    stage: stageFor(p),
-  };
+/** Two lines for the home banner. */
+export function headline(p) {
+  if (isConfirmed(p)) return ['ยืนยันที่ฝึกงานแล้ว', 'ยินดีด้วย ครบทุกขั้นตอนแล้ว'];
+  if (isSubmitted(p)) return ['ยื่นสมัครแล้ว', 'ได้ที่ฝึกงานเมื่อไหร่ กลับมาบันทึกที่นี่'];
+  const missing = missingDocs(p);
+  if (missing.length === 0) return ['เอกสารครบแล้ว', 'ถึงเวลายื่นสมัคร'];
+  if (missing.length === 1) return [`เหลือ ${missing[0]} อีกอย่างเดียว`, 'ทำเสร็จแล้วจะยื่นสมัครได้'];
+  return ['เริ่มเตรียมเอกสารกันเลย', 'ทำ Resume หรือ Portfolio ก่อนก็ได้'];
 }
