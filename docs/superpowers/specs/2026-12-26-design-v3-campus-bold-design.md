@@ -126,6 +126,8 @@ a company directly in the database; one that has reviews can't be deleted until 
 - Every favourites query uses the signed-in user's ID. No route accepts another user's ID or lets advisors read
   favourites.
 - `source_key` and `hidden_by` are never returned.
+- Notes on `SENIOR` companies are returned only to advisors and the owner, because they were copied from the survey
+  and could repeat a review that an advisor has hidden.
 - All company routes now require a linked profile. Today any KMUTT student account can read the directory
   before linking an ID.
 - The favourite button updates at once and goes back, with a message, if the request fails.
@@ -154,7 +156,8 @@ surname), but the class list has Thai names only, so names are compared by sound
 - `server/src/lib/nameMatch.js` turns the email and each Thai name into simplified consonant sounds and scores
   the difference. It has no database access.
 - `POST /api/auth/link` links only when the typed ID's name is the closest in the class (ties count) and its score
-  is 2.5 or lower. The limit also stops KMUTT students from outside the class.
+  is 2 or lower. This makes it hard, not impossible, for a KMUTT student from outside the class to link: they
+  would need the ID of a classmate whose name sounds like theirs.
 - If the record already has an email, only that email can link to it.
 - A record without a name can't be checked, so it is blocked in the same way. Advisors must now enter a name when
   they add a student.
@@ -165,7 +168,8 @@ surname), but the class list has Thai names only, so names are compared by sound
 - Existing links aren't changed or rechecked.
 
 Tested on 2026-12-26 against the 33 linked students: 32 had their own name as the only closest match, 1 was tied or
-second, and the highest correct score was 1.9.
+second, and the highest correct score was 1.9. With each student's own record removed, to imitate an outsider, 14 of
+33 were close enough to someone in the class, but on average only 0.55% of the class's IDs would have worked for them.
 
 **Connection problems.** When loading the profile fails, the client signs out only for `UNAUTHENTICATED` and
 `DOMAIN_NOT_ALLOWED`. For any other error it keeps the session and shows a "ลองใหม่" screen.
@@ -181,8 +185,8 @@ sound half of `lib/feedback.js`, `DeleteCompanySheet`, and unused gradient and g
 - **API permissions (new):** automated tests with a fake Supabase client. They cover favourites belonging to the
   signed-in user, advisors blocked from favourites, students blocked from hiding reviews, hidden reviews and
   private fields missing from student responses, unlinked accounts blocked, linking with a matching, mismatched or already recorded email, and no route that deletes a company. They run in CI.
-- **SQL:** `rules.sql` gains cases for both tables and stays inside `begin … rollback`. The user approves each run,
-  since it uses the live database.
+- **SQL:** `npm run test:sql` runs all migrations and `rules.sql` in a throwaway local Postgres, also in CI. `rules.sql` gains cases for both tables and stays inside `begin … rollback`. The user approves each run
+  on the live database.
 - **Visual:** the mocked API gains reviews and favourites. Every page is checked at 390px, 768px and 1280px, with
   keyboard navigation and reduced motion. No test students are created.
 - **Contrast:** a unit test checks the colour pairs.
