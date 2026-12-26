@@ -75,7 +75,6 @@ export const api = {
   metrics: () => request('GET', '/api/advisor/metrics'),
   roster: (params = {}) => request('GET', `/api/advisor/students${qs(params)}`),
   studentDetail: (id) => request('GET', `/api/advisor/students/${id}`),
-  addStudent: (body) => request('POST', '/api/advisor/students', body),
   hideReview: (id, is_hidden) => request('PATCH', `/api/advisor/reviews/${id}`, { is_hidden }),
   unlinkStudent: (id) => request('POST', `/api/advisor/students/${id}/unlink`),
 };

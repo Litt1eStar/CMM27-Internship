@@ -1,11 +1,10 @@
 import { useEffect, useState } from 'react';
 import { useSearchParams } from 'react-router';
 import CountTo from '../../components/CountTo';
-import { FilterIcon, PlusIcon } from '../../components/Icons';
+import { FilterIcon } from '../../components/Icons';
 import MovingList from '../../components/MovingList';
 import PageLink from '../../components/PageLink';
 import Pager from '../../components/Pager';
-import { useToast } from '../../components/Toast';
 import { Count, ErrorNote, Loading, LoadingLine, PageHead, ResultLine, SearchField, SkeletonRows, Status } from '../../components/ui';
 import { api } from '../../lib/api';
 import { pageFromUrl, pageOf, withPage } from '../../lib/pages';
@@ -14,7 +13,6 @@ import { STATUS, STATUS_ORDER, isReady } from '../../lib/status';
 import { useData } from '../../lib/useData';
 import { useEntrance } from '../../lib/useEntrance';
 import { useListTop } from '../../lib/useListTop';
-import AddStudentSheet from './AddStudentSheet';
 import RosterFilterSheet from './RosterFilterSheet';
 
 /** One bar for the whole class. Each count below it filters the list. */
@@ -82,11 +80,10 @@ function Roster({ rows, stale }) {
 }
 
 export default function AdvisorHomePage() {
-  const toast = useToast();
   const [params, setParams] = useSearchParams();
   const filters = rosterFromUrl(params);
   const [search, setSearch] = useState(filters.q);
-  const [sheet, setSheet] = useState(null); // 'filter' | 'add'
+  const [filterOpen, setFilterOpen] = useState(false);
   const metrics = useData('metrics', api.metrics);
   const roster = useData(`roster?${rosterSearch(filters)}`, () => api.roster(rosterQuery(filters)), { keep: true });
   const m = metrics.data;
@@ -110,16 +107,14 @@ export default function AdvisorHomePage() {
 
   return (
     <div className="wrap">
-      <PageHead number={m?.total} loading={!metrics.error} title="นักศึกษาในรุ่น" sub={m && `ยืนยันที่ฝึกงานแล้ว ${m.by_status.INTERNSHIP_CONFIRMED} คน เข้าระบบแล้ว ${m.linked_accounts} คน`}>
-        <button type="button" className="btn btn-main" onClick={() => setSheet('add')}><PlusIcon />เพิ่มนักศึกษา</button>
-      </PageHead>
+      <PageHead number={m?.total} loading={!metrics.error} title="นักศึกษาในรุ่น" sub={m && `ยืนยันที่ฝึกงานแล้ว ${m.by_status.INTERNSHIP_CONFIRMED} คน เข้าระบบแล้ว ${m.linked_accounts} คน`} />
       {error && <div className="mb-4"><ErrorNote onRetry={reload}>{error}</ErrorNote></div>}
       {m ? <StatusBar metrics={m} selected={filters.status} onPick={(status) => apply({ ...filters, status })} /> : !metrics.error && <SkeletonStatus />}
 
       <div ref={top} />
       <div className="sticky top-0 z-20 -mx-4 mt-6 flex gap-2 border-b border-line bg-white px-4 py-3 md:mx-0 md:px-0">
         <SearchField label="ค้นหารหัสหรือชื่อ" value={search} onChange={setSearch} />
-        <button type="button" className="btn btn-line px-4" onClick={() => setSheet('filter')}><FilterIcon />ตัวกรอง<Count n={rosterFilterCount(filters)} /></button>
+        <button type="button" className="btn btn-line px-4" onClick={() => setFilterOpen(true)}><FilterIcon />ตัวกรอง<Count n={rosterFilterCount(filters)} /></button>
         {roster.stale && <LoadingLine />}
       </div>
 
@@ -129,10 +124,7 @@ export default function AdvisorHomePage() {
       {rows && <Pager total={rows.length} unit="คน" at={shown.at} pages={shown.pages} start={shown.start} shown={shown.rows.length} size={paging.size} onChange={(p) => apply(filters, p)} />}
       {rows?.length === 0 && <p className={`arrive dim border-t border-line py-10 ${roster.stale ? 'stale' : ''}`}>{filtered ? 'ไม่พบนักศึกษาที่ตรงกับตัวกรอง' : 'ยังไม่มีนักศึกษาในรายชื่อ'}</p>}
 
-      {sheet === 'filter' && <RosterFilterSheet filters={filters} onClose={() => setSheet(null)} onApply={(f) => { apply(f); setSheet(null); }} />}
-      {sheet === 'add' && (
-        <AddStudentSheet onClose={() => setSheet(null)} onAdded={(sid) => { setSheet(null); reload(); toast(`เพิ่ม ${sid} ในรายชื่อแล้ว`); }} />
-      )}
+      {filterOpen && <RosterFilterSheet filters={filters} onClose={() => setFilterOpen(false)} onApply={(f) => { apply(f); setFilterOpen(false); }} />}
     </div>
   );
 }
