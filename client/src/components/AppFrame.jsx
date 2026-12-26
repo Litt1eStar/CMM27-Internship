@@ -1,5 +1,6 @@
 import { useLayoutEffect, useState } from 'react';
 import { Outlet, useLocation, useNavigationType } from 'react-router';
+import { withoutBase } from '../lib/section';
 import { routeCommitted } from '../lib/transitions';
 import { BuildingIcon, ChartIcon, HeartIcon, PersonIcon, StepsIcon } from './Icons';
 import PageLink from './PageLink';
@@ -54,7 +55,7 @@ function PageIn({ children }) {
 
 /** Navigation around every signed-in page: along the top from 768px, along the bottom below. */
 export default function AppFrame({ advisor }) {
-  const { pathname } = useLocation();
+  const pathname = withoutBase(useLocation().pathname);
   useScroll();
   const items = advisor ? ADVISOR : STUDENT;
   const order = items.map((i) => i.to);

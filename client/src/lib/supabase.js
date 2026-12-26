@@ -6,7 +6,7 @@ const key = import.meta.env.VITE_SUPABASE_ANON_KEY;
 // Same key supabase-js uses, so people who were signed in before stay signed in.
 const storageKey = `sb-${new URL(url).hostname.split('.')[0]}-auth-token`;
 
-// Used only for Google sign-in, so only Supabase's sign-in part is loaded. Data access goes through
+// Used only for signing in, so only Supabase's sign-in part is loaded. Data access goes through
 // the Express API. PKCE returns ?code= instead of a #token hash, so sign-in doesn't fight the router.
 export const supabase = {
   auth: new AuthClient({
@@ -18,6 +18,8 @@ export const supabase = {
 };
 
 export const STUDENT_EMAIL_DOMAIN = import.meta.env.VITE_STUDENT_EMAIL_DOMAIN || 'mail.kmutt.ac.th';
+
+export const signInAdvisor = (email, password) => supabase.auth.signInWithPassword({ email, password });
 
 export function signInWithGoogle() {
   return supabase.auth.signInWithOAuth({

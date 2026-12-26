@@ -4,9 +4,11 @@ import CountTo from '../../components/CountTo';
 import { FilterIcon, PlusIcon } from '../../components/Icons';
 import MovingList from '../../components/MovingList';
 import PageLink from '../../components/PageLink';
+import Pager from '../../components/Pager';
 import { useToast } from '../../components/Toast';
 import { Count, ErrorNote, Loading, LoadingLine, PageHead, ResultLine, SearchField, SkeletonRows, Status } from '../../components/ui';
 import { api } from '../../lib/api';
+import { pageFromUrl, pageOf, withPage } from '../../lib/pages';
 import { EMPTY_ROSTER, rosterFilterCount, rosterFromUrl, rosterQuery, rosterSearch } from '../../lib/roster';
 import { STATUS, STATUS_ORDER, isReady } from '../../lib/status';
 import { useData } from '../../lib/useData';
@@ -89,9 +91,12 @@ export default function AdvisorHomePage() {
   const roster = useData(`roster?${rosterSearch(filters)}`, () => api.roster(rosterQuery(filters)), { keep: true });
   const m = metrics.data;
   const rows = roster.data;
-  const top = useListTop(rosterSearch(filters));
+  const paging = pageFromUrl(params);
+  const top = useListTop(withPage(rosterSearch(filters), paging));
+  const shown = rows && pageOf(rows, paging);
 
-  const apply = (f) => setParams(rosterSearch(f), { replace: true });
+  // Other filters start again at page 1.
+  const apply = (f, { page, size } = { size: paging.size }) => setParams(withPage(rosterSearch(f), { page, size }), { replace: true });
   useEffect(() => {
     const t = setTimeout(() => {
       if (search.trim() !== filters.q) apply({ ...filters, q: search });
@@ -120,7 +125,8 @@ export default function AdvisorHomePage() {
 
       {rows && <ResultLine n={rows.length} unit="คน" filtered={filtered} stale={roster.stale} onClear={() => { setSearch(''); apply(EMPTY_ROSTER); }} />}
       {!rows && !roster.error && <SkeletonRows count={8} />}
-      {rows && <Roster rows={rows} stale={roster.stale} />}
+      {rows && <Roster rows={shown.rows} stale={roster.stale} />}
+      {rows && <Pager total={rows.length} unit="คน" at={shown.at} pages={shown.pages} start={shown.start} shown={shown.rows.length} size={paging.size} onChange={(p) => apply(filters, p)} />}
       {rows?.length === 0 && <p className={`arrive dim border-t border-line py-10 ${roster.stale ? 'stale' : ''}`}>{filtered ? 'ไม่พบนักศึกษาที่ตรงกับตัวกรอง' : 'ยังไม่มีนักศึกษาในรายชื่อ'}</p>}
 
       {sheet === 'filter' && <RosterFilterSheet filters={filters} onClose={() => setSheet(null)} onApply={(f) => { apply(f); setSheet(null); }} />}
