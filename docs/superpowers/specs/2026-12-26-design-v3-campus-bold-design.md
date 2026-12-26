@@ -21,6 +21,7 @@ release.
 | Reviews | Structured data, from the survey import only. No review form in the app |
 | Favourites | Students save companies to a private list. No application statuses |
 | Deleting companies | Nobody can delete a company in the app, advisors included. Only the developer can, directly in the database |
+| Linking a student ID | The KMUTT email must sound like the name on the ID's record. A mismatch is blocked, and Woody (the developer) resolves it |
 | Database | Stays on Supabase. The SQLite move is a later project |
 | Build approach | Redesign the current client in place. Sign-in, API client and progress logic are kept |
 
@@ -145,17 +146,41 @@ a company directly in the database; one that has reviews can't be deleted until 
 Reviews are anonymous in the app, but most companies have one review, so a classmate may still guess the
 author. The user should confirm that seniors are happy for classmates to see their answers before the import.
 
-## 6. Removed
+## 6. Sign-in fixes
+
+**Checking who owns a student ID.** KMUTT emails follow `firstname.surn@mail.kmutt.ac.th` (first four letters of the
+surname), but the class list has Thai names only, so names are compared by sound, not by exact spelling.
+
+- `server/src/lib/nameMatch.js` turns the email and each Thai name into simplified consonant sounds and scores
+  the difference. It has no database access.
+- `POST /api/auth/link` links only when the typed ID's name is the closest in the class (ties count) and its score
+  is 2.5 or lower. The limit also stops KMUTT students from outside the class.
+- If the record already has an email, only that email can link to it.
+- A record without a name can't be checked, so it is blocked in the same way. Advisors must now enter a name when
+  they add a student.
+- A mismatch returns `EMAIL_ID_MISMATCH` (403) and changes nothing. It never reveals whose ID it is.
+- Message: "อีเมลของคุณไม่ตรงกับรหัสนักศึกษานี้ กรุณาตรวจสอบรหัสนักศึกษาของคุณอีกครั้ง หากรหัสถูกต้องแล้ว กรุณาติดต่อ Woody เพื่อแก้ไข"
+- To resolve it, Woody checks the student's identity and runs `supabase/admin/set_student_email.sql`. The student is then
+  linked automatically at the next sign-in. The script is never committed with real student data.
+- Existing links aren't changed or rechecked.
+
+Tested on 2026-12-26 against the 33 linked students: 32 had their own name as the only closest match, 1 was tied or
+second, and the highest correct score was 1.9.
+
+**Connection problems.** When loading the profile fails, the client signs out only for `UNAUTHENTICATED` and
+`DOMAIN_NOT_ALLOWED`. For any other error it keeps the session and shows a "ลองใหม่" screen.
+
+## 7. Removed
 
 `Sprout`, `SeedLoader`, `MusicButton`, `lib/music.js`, the 4 MB music file, the sound files, `make-sfx.mjs`, the
 sound half of `lib/feedback.js`, `DeleteCompanySheet`, and unused gradient and glass styles. Tests for removed code go with it.
 
-## 7. Testing
+## 8. Testing
 
-- **Unit:** review parser, review summary display, directory query, favourites state, status helpers.
+- **Unit:** name matching (made-up names only), sign-out rules, review parser, review summary display, directory query, favourites state, status helpers.
 - **API permissions (new):** automated tests with a fake Supabase client. They cover favourites belonging to the
   signed-in user, advisors blocked from favourites, students blocked from hiding reviews, hidden reviews and
-  private fields missing from student responses, unlinked accounts blocked, and no route that deletes a company. They run in CI.
+  private fields missing from student responses, unlinked accounts blocked, linking with a matching, mismatched or already recorded email, and no route that deletes a company. They run in CI.
 - **SQL:** `rules.sql` gains cases for both tables and stays inside `begin … rollback`. The user approves each run,
   since it uses the live database.
 - **Visual:** the mocked API gains reviews and favourites. Every page is checked at 390px, 768px and 1280px, with
@@ -163,7 +188,7 @@ sound half of `lib/feedback.js`, `DeleteCompanySheet`, and unused gradient and g
 - **Contrast:** a unit test checks the colour pairs.
 - **Size:** first download no larger than today's 171 KB gzipped.
 
-## 8. Release
+## 9. Release
 
 All work stays on `design-v3`; only `main` deploys. Each step below needs the user's approval:
 
@@ -178,5 +203,5 @@ All work stays on `design-v3`; only `main` deploys. Each step below needs the us
 
 ## Out of scope
 
-SQLite and replacing Google sign-in, review forms, application tracking, announcements, advisor export,
-stronger proof of student ID when linking, and the sign-out on network errors.
+SQLite and replacing Google sign-in, review forms, application tracking, announcements and advisor
+export.
