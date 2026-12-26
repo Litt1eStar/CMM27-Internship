@@ -39,7 +39,7 @@ until plan 2, so **don't merge to `main` after plan 1 alone**.
 | 4 | Name matching | ✅ |
 | 5 | Linking check | ✅ |
 | 6 | Reviews, filters, no deletion | ✅ |
-| 7 | Favourites | ⬜ |
+| 7 | Favourites | ✅ |
 | 8 | Survey import | ⬜ |
 | 9 | Smoke script and docs | ⬜ |
 
@@ -1207,7 +1207,7 @@ Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>"
 - Modify: `server/src/routes/student.js`
 - Test: `server/test/api.test.js`
 
-- [ ] **Step 1: Add the failing tests**
+- [x] **Step 1: Add the failing tests**
 
 Append to `server/test/api.test.js`:
 
@@ -1235,7 +1235,7 @@ test('advisors have no access to favourites', async () => {
 });
 ```
 
-- [ ] **Step 2: Check that they fail**
+- [x] **Step 2: Check that they fail**
 
 ```bash
 cd server && node --test test/api.test.js
@@ -1243,7 +1243,7 @@ cd server && node --test test/api.test.js
 
 Expected: the first two favourites tests fail. The advisor test already passes, because every `/api/me` route is student-only.
 
-- [ ] **Step 3: Add the routes**
+- [x] **Step 3: Add the routes**
 
 Apply to `server/src/routes/student.js`:
 
@@ -1319,7 +1319,7 @@ Apply to `server/src/routes/student.js`:
  export default router;
 ```
 
-- [ ] **Step 4: Check that they pass**
+- [x] **Step 4: Check that they pass**
 
 ```bash
 cd server && npm test
@@ -1327,7 +1327,7 @@ cd server && npm test
 
 Expected: 45 tests pass.
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
 
 ```bash
 git add server

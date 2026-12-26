@@ -137,3 +137,25 @@ test('nobody can delete a company', async () => {
   }
   assert.equal(tables.companies.length, 2);
 });
+
+// --- favourites ------------------------------------------------------
+test('favourites belong to the signed-in student', async () => {
+  assert.deepEqual((await call('somchai', 'GET', '/api/me/favorites')).data, []);
+  assert.equal((await call('somchai', 'PUT', '/api/me/favorites/c2')).status, 204);
+  assert.equal((await call('somchai', 'PUT', '/api/me/favorites/c2')).status, 204);
+  assert.deepEqual(ids(await call('somchai', 'GET', '/api/me/favorites')), ['c2']);
+  assert.deepEqual(ids(await call('kamonwan', 'GET', '/api/me/favorites')), ['c1']);
+});
+
+test("removing a favourite never touches a classmate's list", async () => {
+  assert.equal((await call('somchai', 'DELETE', '/api/me/favorites/c1')).status, 204);
+  assert.deepEqual(ids(await call('kamonwan', 'GET', '/api/me/favorites')), ['c1']);
+  assert.equal((await call('kamonwan', 'DELETE', '/api/me/favorites/c1')).status, 204);
+  assert.equal(tables.company_favorites.length, 0);
+});
+
+test('advisors have no access to favourites', async () => {
+  for (const [method, path] of [['GET', ''], ['PUT', '/c1'], ['DELETE', '/c1']]) {
+    assert.equal((await call('advisor', method, `/api/me/favorites${path}`)).status, 403, method);
+  }
+});
