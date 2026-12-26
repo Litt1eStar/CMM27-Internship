@@ -31,11 +31,10 @@ the plan along with the work.
 Deployment target: `https://cmm27.cmm.works` on the shared CMM droplet, following
 `DEPLOYMENT_GUIDE.md` (project slug `cmm27`, images under the user's personal GitHub account).
 
-The current work is design v3 on branch `design-v3`: `docs/superpowers/specs/2026-12-26-design-v3-campus-bold-design.md`,
-with plans `docs/superpowers/plans/2026-12-26-design-v3-*.md`. It replaces design v2
-(`docs/superpowers/specs/2026-10-05-design-v2-design.md`). The Claude Design bundle in
-`docs/design/cmm-internship-tracker-mobile/` and `docs/superpowers/plans/2026-10-05-client-design-migration.md`
-are the record of v1. Ask before changing a decision in the spec.
+The student pages follow `docs/superpowers/specs/2026-12-27-student-ui-v4-design.md` (v4), which changes
+parts of design v3 (`docs/superpowers/specs/2026-12-26-design-v3-campus-bold-design.md`, still valid for the rest). Design v2 and the Claude
+Design bundle in `docs/design/cmm-internship-tracker-mobile/` are history. Ask before changing a decision in a spec.
+A new business type needs its own drawing in `client/src/components/TypePicture.jsx`; without one it shows a briefcase.
 
 Visual checks use the mocked API in `client/e2e/mock-api.js` (Playwright MCP, dev server on port 5180).
 The live database has real students, so never create test students for screenshots.
@@ -76,6 +75,9 @@ cd client && npm run build
   run against the live database.
 - Never commit `.env` / `.env.*` (except `.env.example`), `*.csv`, `import-report.json` or
   `cmm_deploy_key`. They hold secrets or student data.
+- `server/src/lib/directory.js` keeps the company list in memory. Any new route that changes companies or reviews must call
+  `directory.clear()`, and anything sent from the list must go through `forViewer()`.
+- `client/src/lib/savedData.js` lists what is kept in a student's browser. Never add reviews, or anything from the advisor pages.
 - The client calls the API with relative `/api/...` paths. Don't reintroduce a hostname in the build.
 
 ## Conventions

@@ -49,5 +49,5 @@ export default function App() {
       <Route path="*" element={<Navigate to={home} replace />} />
     </Routes>
   );
-  return <LoadBoundary fallback={<LoadFailedPage />}><ToastProvider>{advisor ? <Suspense fallback={<Splash />}>{routes}</Suspense> : <FavoritesProvider>{routes}</FavoritesProvider>}</ToastProvider></LoadBoundary>;
+  return <LoadBoundary fallback={<LoadFailedPage />}><ToastProvider key={profile.id}>{advisor ? <Suspense fallback={<Splash />}>{routes}</Suspense> : <FavoritesProvider>{routes}</FavoritesProvider>}</ToastProvider></LoadBoundary>;
 }

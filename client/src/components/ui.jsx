@@ -42,10 +42,10 @@ export function PageHead({ number, loading, stale, title, sub, children }) {
   );
 }
 
-export const SearchField = ({ label, value, onChange }) => (
+export const SearchField = ({ label, placeholder = label, value, onChange }) => (
   <label className="relative block min-w-0 flex-1">
     <span className="pointer-events-none absolute inset-y-0 left-3.5 flex items-center text-muted"><SearchIcon /></span>
-    <input type="search" maxLength={100} className="field pl-11" aria-label={label} placeholder={label} value={value} onChange={(e) => onChange(e.target.value)} />
+    <input type="search" maxLength={100} className="field pl-11" aria-label={label} placeholder={placeholder} value={value} onChange={(e) => onChange(e.target.value)} />
   </label>
 );
 
@@ -58,10 +58,11 @@ export const LoadingLine = () => (
 );
 
 /** How many rows the list below has, read out when it changes, and a way back to all of them. */
-export const ResultLine = ({ n, unit, filtered, stale, onClear }) => (
+export const ResultLine = ({ n, unit, filtered, stale, onClear, children }) => (
   <div className="flex min-h-11 items-center gap-4">
     <p role="status" className={`hint dim ${stale ? 'stale' : ''}`}>{filtered ? 'พบ' : 'ทั้งหมด'} <CountTo value={n} /> {unit}</p>
     {filtered && <button type="button" className="link min-h-11" onClick={onClear}>ล้างตัวกรองทั้งหมด</button>}
+    {children}
   </div>
 );
 
@@ -87,12 +88,25 @@ export const SkeletonRows = ({ count = 6 }) => (
 export const SkeletonCompanies = ({ count = 6, short = false }) => (
   <Loading className="rows">
     {Array.from({ length: count }, (_, i) => (
-      <div key={i} className={`flex gap-4 py-3 md:items-center ${short ? '' : 'min-h-[90px] md:min-h-0'}`}>
-        <div className="skeleton size-11 flex-none" />
+      <div key={i} className={`flex gap-4 py-3 md:items-center ${short ? '' : 'min-h-[104px] md:min-h-0'}`}>
+        <div className={`skeleton flex-none ${short ? 'h-[66px] w-[88px]' : 'h-16 w-19 md:h-[78px] md:w-[104px]'}`} />
         <div className="flex flex-1 flex-col gap-2.5 pt-1">
           <div className={`skeleton h-4 ${WIDTHS[i % 4]}`} />
           <div className="skeleton h-3 w-1/4" />
         </div>
+      </div>
+    ))}
+  </Loading>
+);
+
+/** Same shape as a company card. */
+export const SkeletonCards = ({ count = 3, className }) => (
+  <Loading className={className}>
+    {Array.from({ length: count }, (_, i) => (
+      <div key={i}>
+        <div className="skeleton aspect-4/3" />
+        <div className={`skeleton mt-4 h-4 ${WIDTHS[i % 4]}`} />
+        <div className="skeleton mt-2.5 h-3 w-1/3" />
       </div>
     ))}
   </Loading>

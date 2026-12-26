@@ -1,4 +1,4 @@
-import { formatThaiDateTime } from './format';
+import { formatThaiDate, formatThaiDateTime } from './format';
 import { STATUS } from './status';
 
 export const EVENT_TITLE = {
@@ -19,3 +19,19 @@ export const eventView = (e, { seconds = false } = {}) => ({
   color: STATUS[e.new_status].color,
   note: e.note || null,
 });
+
+const DAY = 24 * 60 * 60 * 1000;
+/** Which day it was in Thailand (always UTC+7), as a number that counts up by one a day. */
+const thaiDay = (value) => Math.floor((new Date(value).getTime() + 7 * 60 * 60 * 1000) / DAY);
+
+/** Events in order, grouped by day: { key, date, gap, events }, where `gap` is the days since the group before. */
+export function historyDays(events) {
+  const days = [];
+  for (const e of events) {
+    const key = thaiDay(e.changed_at);
+    const last = days.at(-1);
+    if (last?.key === key) last.events.push(e);
+    else days.push({ key, date: formatThaiDate(e.changed_at), gap: last ? key - last.key : 0, events: [e] });
+  }
+  return days;
+}

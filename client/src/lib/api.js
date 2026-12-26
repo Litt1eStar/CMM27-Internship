@@ -53,16 +53,26 @@ const qs = (params) => {
   return s ? `?${s}` : '';
 };
 
+let everything = null;
+/** After a change, a list that was asked for before it is not shared any more. */
+const changed = (answer) => { everything = null; return answer; };
+
 export const api = {
   me: () => request('GET', '/api/auth/me'),
   link: (student_id) => request('POST', '/api/auth/link', { student_id }),
 
   businessTypes: () => request('GET', '/api/business-types'),
   companies: (params = {}) => request('GET', `/api/companies${qs(params)}`),
+  /** Every company. Parts of a page that need the list at the same time share one request. */
+  allCompanies() {
+    if (everything) return everything;
+    const mine = (everything = api.companies().finally(() => { if (everything === mine) everything = null; }));
+    return mine;
+  },
   company: (id) => request('GET', `/api/companies/${id}`),
   companyReviews: (id) => request('GET', `/api/companies/${id}/reviews`),
-  createCompany: (body) => request('POST', '/api/companies', body),
-  updateCompany: (id, body) => request('PATCH', `/api/companies/${id}`, body),
+  createCompany: (body) => request('POST', '/api/companies', body).then(changed),
+  updateCompany: (id, body) => request('PATCH', `/api/companies/${id}`, body).then(changed),
 
   myProgress: () => request('GET', '/api/me/progress'),
   myTimeline: () => request('GET', '/api/me/timeline'),
@@ -75,6 +85,6 @@ export const api = {
   metrics: () => request('GET', '/api/advisor/metrics'),
   roster: (params = {}) => request('GET', `/api/advisor/students${qs(params)}`),
   studentDetail: (id) => request('GET', `/api/advisor/students/${id}`),
-  hideReview: (id, is_hidden) => request('PATCH', `/api/advisor/reviews/${id}`, { is_hidden }),
+  hideReview: (id, is_hidden) => request('PATCH', `/api/advisor/reviews/${id}`, { is_hidden }).then(changed),
   unlinkStudent: (id) => request('POST', `/api/advisor/students/${id}/unlink`),
 };

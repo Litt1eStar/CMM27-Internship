@@ -4,7 +4,7 @@ import { api } from './api';
 import { errorText } from './errors';
 import { saveProfile, savedProfile } from './savedProfile';
 import { endsSession, isAuthOutage } from './session';
-import { clearData } from './useData';
+import { clearData, openSavedData } from './useData';
 
 // Advisors share one account: signing out must not sign the others out too, which is Supabase's default.
 const THIS_DEVICE = { scope: 'local' };
@@ -20,12 +20,15 @@ export function AuthProvider({ children }) {
   const [me, setMe] = useState(null);
   const [error, setError] = useState(null);
   const loadedFor = useRef(null); // auth user whose profile is on screen
+  const loadedProfile = useRef(null); // and that profile's ID: an advisor can unlink an account, which then links another one
+  const current = useRef(null); // auth user signed in now, to drop answers that arrive after they left
   const checked = useRef(false); // the API has confirmed that profile
   const started = useRef(false);
 
   const loadMe = useCallback(async ({ session, error: sessionError }) => {
     const reset = (next) => {
       loadedFor.current = null;
+      loadedProfile.current = null;
       checked.current = false;
       clearData();
       setMe(null);
@@ -34,34 +37,46 @@ export function AuthProvider({ children }) {
     if (!session) {
       if (isAuthOutage(sessionError)) setState((s) => (s === 'ready' || s === 'needsLink' ? s : 'offline'));
       else {
+        current.current = null;
+        clearData(); // first, so nothing is saved again
         saveProfile(null);
         reset('signedOut');
       }
       return;
     }
-    const saved = !started.current && savedProfile(session.user.id);
+    const userId = session.user.id;
+    current.current = userId;
+    const saved = !started.current && savedProfile(userId);
     started.current = true;
     if (saved) {
-      loadedFor.current = session.user.id;
+      loadedFor.current = userId;
+      loadedProfile.current = saved.profile.id;
+      if (saved.profile.role === 'STUDENT') openSavedData(userId);
       setMe(saved);
       setState('ready');
     }
     try {
       const data = await api.me();
-      if (loadedFor.current !== session.user.id) clearData();
-      loadedFor.current = session.user.id;
+      if (current.current !== userId) return;
+      const profileId = data.profile?.id ?? null;
+      if (loadedFor.current !== userId || loadedProfile.current !== profileId) clearData();
+      loadedFor.current = userId;
+      loadedProfile.current = profileId;
       checked.current = true;
-      saveProfile(session.user.id, data);
+      saveProfile(userId, data);
+      if (data.profile?.role === 'STUDENT') openSavedData(userId);
       setMe(data);
       setError(null);
       setState(data.needsLink ? 'needsLink' : 'ready');
     } catch (err) {
+      if (current.current !== userId) return;
       if (endsSession(err)) {
         setError({ code: err.code, message: errorText(err), email: session.user?.email ?? null });
+        clearData();
         saveProfile(null);
         await supabase.auth.signOut(THIS_DEVICE);
         reset('signedOut');
-      } else if (!checked.current || loadedFor.current !== session.user.id) {
+      } else if (!checked.current || loadedFor.current !== userId) {
         reset('offline');
       }
       // Otherwise this was a background refresh: keep showing the page.

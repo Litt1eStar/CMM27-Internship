@@ -62,3 +62,46 @@ export function splitPosition(position) {
 
 const hhmm = (t) => t.slice(0, 5);
 export const workHours = (r) => (r.start_time && r.end_time ? `${hhmm(r.start_time)}–${hhmm(r.end_time)} น.` : null);
+
+/** Whether someone wrote a real answer: "-" and "." are left out. */
+export const answered = (text) => /[\p{L}\p{N}]/u.test(text ?? '');
+
+const has = (text, q) => text.toLowerCase().includes(q.toLowerCase());
+
+/** Cuts a text at every place it contains `q`: [{ text, hit }]. */
+export function splitMatch(text, q) {
+  const out = [];
+  const find = q?.trim().toLowerCase();
+  const low = text.toLowerCase();
+  let at = 0;
+  // Lower case can change a text's length in rare scripts; then the places wouldn't fit.
+  for (let i = find && low.length === text.length ? low.indexOf(find) : -1; i !== -1; i = low.indexOf(find, at)) {
+    if (i > at) out.push({ text: text.slice(at, i), hit: false });
+    at = i + find.length;
+    out.push({ text: text.slice(i, at), hit: true });
+  }
+  if (at < text.length) out.push({ text: text.slice(at), hit: false });
+  return out;
+}
+
+/** The positions most companies had, to suggest as searches. */
+export function popularPositions(companies, n) {
+  const count = new Map();
+  for (const c of companies) {
+    for (const name of new Set((c.positions ?? []).filter(answered).map((p) => splitPosition(p).name))) count.set(name, (count.get(name) ?? 0) + 1);
+  }
+  return [...count].sort((a, b) => b[1] - a[1]).slice(0, n).map(([name]) => name);
+}
+
+/** Positions for one line of a list: the first two, and how many more. Those matching a search `q` come first. Null when there are none. */
+export function positionsText(positions = [], q = '') {
+  const find = q.trim();
+  const list = positions.filter(answered);
+  const found = find ? list.filter((p) => has(p, find)) : [];
+  // A match in the brackets keeps them, or the row wouldn't show why it was found.
+  const short = (p) => (find && has(p, find) && !has(splitPosition(p).name, find) ? p.trim() : splitPosition(p).name);
+  const names = [...new Set([...found, ...list].map(short))];
+  if (!names.length) return null;
+  const rest = names.length - 2;
+  return names.slice(0, 2).join(', ') + (rest > 0 ? ` และอีก ${rest} ตำแหน่ง` : '');
+}

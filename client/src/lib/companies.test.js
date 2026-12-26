@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest';
-import { EMPTY_FILTERS, companyMark, directoryQuery, displayUrl, filtersFromUrl, hasAnyFilter, newest, sheetFilterCount, toSearch, toUrl } from './companies';
+import { EMPTY_FILTERS, alike, byRating, companyMark, directoryQuery, displayUrl, filterCompanies, filtersFromUrl, hasAnyFilter, newest, sheetFilterCount, toSearch, toUrl } from './companies';
 
 const FULL = { q: 'pixel', mode: 'ONSITE', types: [1, 4], source: 'SENIOR', paid: true, recommended: true };
 
@@ -44,4 +44,33 @@ test('company initial skips "บริษัท", front vowels and symbols; colo
   expect(initial('บริษัท')).toBe('บ');
   expect(initial('!!!')).toBe('?');
   expect(companyMark('Mock Media')).toEqual(companyMark('Mock Media'));
+});
+
+test('rating order and companies alike', () => {
+  const c = (id, business_type, avg_overall, review_count) => ({ id, business_type, avg_overall, review_count });
+  const all = [c('a', 'x', null, 0), c('b', 'x', 3, 1), c('c', 'y', 5, 1), c('d', 'x', 3, 4)];
+  expect(byRating(all).map((x) => x.id)).toEqual(['c', 'd', 'b', 'a']);
+  const pick = (id) => { const r = alike(all, all.find((x) => x.id === id), 2); return [r.same, r.companies.map((x) => x.id)]; };
+  expect(pick('a')).toEqual([true, ['d', 'b']]);
+  expect(pick('c')).toEqual([false, ['d', 'b']]);
+});
+
+test('filters the loaded list by the same rules as the API', () => {
+  const c = (id, over) => ({ id, name: id, business_type_id: 1, work_mode: 'ONSITE', source_type: 'SENIOR', is_paid: false, is_recommended: false, positions: [], ...over });
+  const list = [
+    c('Pixel', { positions: ['UX/UI Designer'], is_paid: true }),
+    c('Mango', { business_type_id: 4, work_mode: 'ONLINE', is_recommended: true }),
+    c('Kite', { source_type: 'CLASSMATE', positions: undefined }),
+  ];
+  const found = (over) => filterCompanies(list, { ...EMPTY_FILTERS, ...over }).map((x) => x.id);
+  expect(found({})).toEqual(['Pixel', 'Mango', 'Kite']);
+  expect(found({ q: ' ux/UI ' })).toEqual(['Pixel']);
+  expect(found({ q: 'MANGO' })).toEqual(['Mango']);
+  expect(found({ q: '%' })).toEqual([]);
+  expect(found({ types: [4, 9] })).toEqual(['Mango']);
+  expect(found({ mode: 'ONSITE' })).toEqual(['Pixel', 'Kite']);
+  expect(found({ source: 'CLASSMATE' })).toEqual(['Kite']);
+  expect(found({ paid: true })).toEqual(['Pixel']);
+  expect(found({ recommended: true })).toEqual(['Mango']);
+  expect(found({ paid: true, mode: 'ONLINE' })).toEqual([]);
 });

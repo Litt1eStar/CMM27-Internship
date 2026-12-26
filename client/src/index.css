@@ -19,12 +19,27 @@
   --color-edge: #98877f; /* field and chip outlines, 3:1 on white */
   --color-paper: #ffffff;
   --color-wash: #faf6f3;
+  --color-peach: #fbe0d0; /* behind pictures, company header */
+  --color-stone: #f1ebe7;
   --color-confirmed: #1f7a55;
   --color-danger: #b42318;
   --color-danger-soft: #fdeeec;
 }
 
+/* Height of what stays at the top: the orange line, and the navigation from 768px. */
+:root {
+  --nav: calc(env(safe-area-inset-top) + 5px);
+}
+@media (min-width: 768px) {
+  :root {
+    --nav: calc(env(safe-area-inset-top) + 62px);
+  }
+}
+
 @layer base {
+  html {
+    scroll-padding-top: var(--nav);
+  }
   body {
     background: var(--color-paper);
     color: var(--color-ink);
@@ -208,6 +223,323 @@
     inset: 0;
     content: '';
   }
+  /* Pictures of what a company does (components/TypePicture.jsx). */
+  .picture-box {
+    display: grid;
+    place-items: center;
+    overflow: hidden;
+    background: var(--color-peach);
+  }
+  .type-picture {
+    display: block;
+    width: 80%;
+    transition: transform 0.35s cubic-bezier(0.2, 0.8, 0.2, 1);
+  }
+  .picture-hover:hover .type-picture {
+    transform: scale(1.07) rotate(-2deg);
+  }
+  /* A card on its way out (components/MovingList.jsx), and a picture on its way to the favourites tab. */
+  .leaving {
+    position: absolute;
+    z-index: 10;
+    margin: 0;
+    list-style: none;
+    pointer-events: none;
+  }
+  .flying {
+    position: fixed;
+    z-index: 50;
+    pointer-events: none;
+  }
+  .flying > div {
+    display: grid;
+    height: 100%;
+    place-items: center;
+    border-radius: 50%;
+    background: var(--color-peach);
+  }
+  .hit {
+    border-radius: 3px;
+    background: var(--color-peach);
+    box-shadow: 0 0 0 2px var(--color-peach);
+    color: var(--color-brand-deep);
+  }
+  /* Business types above the company list: a shelf on phones, a grid from 768px. */
+  .tiles {
+    position: relative; /* keeps its hidden texts inside the scrolling part */
+    display: flex;
+    gap: 10px;
+    margin-inline: -16px;
+    padding: 2px 16px 14px;
+    overflow-x: auto;
+    scroll-padding-inline: 16px;
+  }
+  .tile {
+    display: flex;
+    width: 116px;
+    height: 100%;
+    min-height: 146px;
+    flex: none;
+    flex-direction: column;
+    gap: 8px;
+    border-radius: 4px;
+    font-size: 14px;
+    line-height: 1.35;
+    text-align: left;
+    cursor: pointer;
+  }
+  .tile-picture {
+    display: grid;
+    width: 100%;
+    height: 78px;
+    flex: none;
+    place-items: center;
+    border-radius: 4px;
+    background: var(--color-peach);
+    overflow: hidden;
+    transition: box-shadow 0.2s;
+  }
+  .tile-picture .type-picture {
+    width: 74%;
+  }
+  .tile-count {
+    color: var(--color-muted);
+  }
+  .tile[aria-pressed='true'] {
+    color: var(--color-brand-deep);
+    font-weight: 600;
+  }
+  .tile[aria-pressed='true'] .tile-picture {
+    box-shadow: inset 0 0 0 3px var(--color-brand);
+  }
+  /* One part of a drawing moves once when a company page opens, after the page change (components/TypePicture.jsx). */
+  .alive {
+    --wait: 0.4s;
+  }
+  .alive .m-clap {
+    transform-origin: 44px 72px;
+    animation: clap 0.6s var(--wait) ease-in-out;
+  }
+  .alive .m-type {
+    transform-box: fill-box;
+    animation: grow-x 0.22s calc(var(--wait) + var(--i, 0) * 0.09s) ease-out backwards;
+  }
+  .alive .m-draw {
+    stroke-dasharray: 1;
+    animation: draw-line 0.7s var(--wait) ease-in-out backwards;
+  }
+  .alive .m-pop {
+    transform-box: fill-box;
+    transform-origin: center;
+    animation: part-pop 0.35s calc(var(--wait) + var(--i, 0) * 0.09s) cubic-bezier(0.3, 1.8, 0.5, 1) backwards;
+  }
+  .alive .m-reel {
+    animation: turn 0.9s var(--wait) cubic-bezier(0.4, 0, 0.2, 1) backwards;
+  }
+  .alive .m-gear {
+    transform-origin: 167px 127px;
+    animation: turn 0.9s var(--wait) cubic-bezier(0.4, 0, 0.2, 1) backwards;
+  }
+  .alive .m-swing {
+    transform-origin: 192px 80px;
+    animation: swing 0.95s var(--wait) ease-in-out;
+  }
+  .alive .m-roll {
+    transform-origin: 120px 166px;
+    animation: roll-in 0.7s var(--wait) cubic-bezier(0.2, 0.8, 0.3, 1);
+  }
+  .alive .m-open {
+    transform-origin: 120px 92px;
+    animation: umbrella 0.55s var(--wait) cubic-bezier(0.3, 1.5, 0.5, 1) backwards;
+  }
+  .alive .m-light {
+    animation: light 0.12s calc(var(--wait) + var(--i, 0) * 0.1s) backwards;
+  }
+  .alive .m-unroll {
+    transform-origin: 120px 44px;
+    animation: unroll 0.55s var(--wait) cubic-bezier(0.3, 1.5, 0.5, 1) backwards;
+  }
+  .cards {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 26px 14px;
+  }
+  /* The orange desk on the student's home page: four papers standing in it. */
+  .desk {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 14px;
+    height: 140px; /* the edge of the orange cuts the papers */
+    margin-top: 22px;
+  }
+  .desk-step {
+    min-width: 0;
+  }
+  .desk-rise {
+    transform: translateY(22px);
+    transition: transform 0.7s cubic-bezier(0.2, 0.9, 0.3, 1);
+  }
+  .next .desk-rise {
+    transform: translateY(10px);
+  }
+  .done .desk-rise {
+    transform: none;
+  }
+  .desk-note {
+    min-height: 1.4em;
+    margin-bottom: 8px;
+    font-size: 13px;
+    line-height: 1.4;
+  }
+  .paper {
+    display: block;
+    width: 100%;
+    margin-inline: auto;
+    overflow: visible;
+    font-family: var(--font-sans);
+    transform: rotate(var(--turn, 0deg));
+    transform-origin: 50% 100%;
+  }
+  .done .paper {
+    filter: drop-shadow(0 6px 0 rgb(35 24 21 / 0.22));
+  }
+  .just-done .paper {
+    animation: paper-in 0.7s cubic-bezier(0.2, 1.2, 0.4, 1);
+  }
+  .desk-step:nth-child(1) { --turn: -3deg; }
+  .desk-step:nth-child(2) { --turn: 2deg; }
+  .desk-step:nth-child(3) { --turn: -2deg; }
+  .desk-step:nth-child(4) { --turn: 3deg; }
+  .outline-only * {
+    display: none;
+  }
+  .outline-only .o {
+    display: inline;
+    fill: none;
+    stroke: var(--color-paper);
+    stroke-width: 2.5;
+    stroke-dasharray: 7 6;
+  }
+  /* The student's history on phones (pages/student/History.jsx). */
+  .diary-day {
+    position: relative;
+    display: flex;
+    align-items: flex-start;
+    gap: 14px;
+  }
+  .diary-date {
+    position: relative;
+    display: grid;
+    width: 60px;
+    height: 72px; /* as tall as an entry, so the two line up */
+    flex: none;
+    align-content: start;
+    justify-items: center;
+    border-radius: 4px;
+    background: var(--color-peach);
+    line-height: 1;
+    overflow: hidden;
+  }
+  .diary-date .month {
+    justify-self: stretch;
+    padding-block: 4px 5px;
+    background: var(--color-ink);
+    color: var(--color-white);
+    font-size: 13px;
+    font-weight: 500;
+    text-align: center;
+  }
+  .diary-date .day {
+    margin-top: 5px;
+    color: var(--color-brand-deep);
+    font-size: 27px;
+    font-weight: 700;
+  }
+  .diary-date .year {
+    margin-top: 1px;
+    font-size: 11px;
+  }
+  /* The dashed line runs from one calendar page to the next. */
+  .diary > :not(:last-child) .diary-day::before {
+    position: absolute;
+    inset: 0 auto 0 29px;
+    border-left: 2px dashed var(--color-brand);
+    content: '';
+  }
+  .diary-gap {
+    margin-left: 29px;
+    padding: 12px 0 12px 44px;
+    border-left: 2px dashed var(--color-brand);
+    color: var(--color-muted);
+    font-size: 14px;
+    line-height: 1.4;
+  }
+  .diary-entry {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    min-height: 72px;
+    border-bottom: 1px solid var(--color-line);
+  }
+  .diary-entry:last-child {
+    border-bottom: 0;
+  }
+  .diary-picture {
+    width: 56px;
+    height: 56px;
+    flex: none;
+    border-radius: 4px;
+    background: var(--color-peach);
+    overflow: hidden;
+  }
+  .diary-picture .paper {
+    --turn: -4deg;
+    width: 40px;
+    margin-top: 8px;
+    transform-origin: 50% 45%; /* the middle of the part that shows */
+  }
+  .diary-time {
+    color: var(--color-muted);
+    font-size: 14px;
+  }
+  .diary-entry.finish {
+    padding: 8px;
+    border-radius: 4px;
+    background: var(--color-brand);
+    color: var(--color-white);
+  }
+  .diary-entry.finish .diary-time {
+    color: inherit;
+  }
+  .id-card {
+    margin-inline: -16px;
+    padding-bottom: 24px;
+    background: var(--color-brand);
+  }
+  .id-card .paper {
+    width: 190px;
+  }
+  /* Company page header: peach from edge to edge, up to and behind the back button. */
+  .company-head {
+    position: relative;
+    display: grid;
+    grid-template-columns: 1fr clamp(92px, 32vw, 128px);
+    align-items: center;
+    gap: 18px 12px;
+    padding-block: 6px 20px;
+  }
+  .company-cover {
+    position: absolute;
+    inset: -57px calc(50% - 50vw) 0; /* padding and back button above it */
+    z-index: -1;
+    background: var(--color-peach);
+  }
+  .company-head .picture {
+    margin-right: -8px;
+  }
+  .company-head .type-picture {
+    width: 100%;
+  }
   .no-scrollbar {
     scrollbar-width: none;
   }
@@ -246,7 +578,7 @@
   /* Back button (components/PageLink.jsx). When it sticks, it glides to the right edge and a dark shape grows in behind it. */
   .back-bar {
     position: sticky;
-    top: calc(env(safe-area-inset-top) + 10px);
+    top: calc(var(--nav) + 6px);
     z-index: 20;
     container-type: inline-size;
     pointer-events: none;
@@ -486,6 +818,12 @@
 
 @media (min-width: 1024px) {
   @layer components {
+    .tiles.tiles {
+      grid-template-columns: repeat(4, 1fr);
+    }
+    .desk.desk {
+      height: 320px;
+    }
     .job-title {
       font-size: clamp(42px, 4.5vw, 76px);
     }
@@ -499,6 +837,68 @@
 }
 @media (min-width: 768px) {
   @layer components {
+    .tiles {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px 20px;
+      margin-inline: 0;
+      padding: 0 0 16px;
+      overflow: visible;
+    }
+    .tile {
+      width: 100%;
+      min-height: 60px;
+      flex-direction: row;
+      align-items: center;
+      gap: 12px;
+      font-size: 15px;
+    }
+    .tile-picture {
+      width: 80px;
+      height: 60px;
+    }
+    .cards {
+      grid-template-columns: repeat(3, 1fr);
+      gap: 32px 20px;
+    }
+    .desk {
+      gap: 32px;
+      height: 236px;
+      margin-top: 40px;
+    }
+    .desk-rise {
+      transform: translateY(88px);
+    }
+    .next .desk-rise {
+      transform: translateY(48px);
+    }
+    .desk-note {
+      margin-bottom: 18px;
+      font-size: 14px;
+    }
+    .id-card {
+      margin-inline: 0;
+      padding-bottom: 40px;
+    }
+    .id-card .paper {
+      width: 70%;
+    }
+    .company-head {
+      display: flex;
+      min-height: 320px;
+      flex-direction: column;
+      align-items: stretch;
+      justify-content: center;
+      gap: 0;
+      padding-block: 8px 40px;
+    }
+    .company-head .picture {
+      position: absolute;
+      right: 0;
+      bottom: 0;
+      width: min(440px, 40%);
+      margin: 0;
+    }
     .wrap {
       padding-inline: 32px;
     }
@@ -539,6 +939,21 @@
   }
 }
 @media (max-width: 767px) {
+  @layer components {
+    /* Favourites on the home page: swipe sideways. */
+    .shelf {
+      display: flex;
+      margin-inline: -16px;
+      padding-inline: 16px;
+      overflow-x: auto;
+      scroll-snap-type: x proximity;
+      scroll-padding-inline: 16px;
+    }
+    .shelf > * {
+      flex: 0 0 220px;
+      scroll-snap-align: start;
+    }
+  }
   /* Phones only: hiding a desktop scrollbar would make the page jump. */
   html:has(dialog[open]) {
     overflow: hidden;
@@ -582,9 +997,33 @@
 :root[data-nav='back']::view-transition-new(root) {
   animation-name: from-left;
 }
+/* The home page's orange desk folds up into the line at the top of the other pages, and opens again. */
+::view-transition-group(cover) {
+  overflow: clip;
+  animation-duration: 0.42s;
+  animation-timing-function: cubic-bezier(0.5, 0, 0.15, 1);
+}
+::view-transition-old(cover),
+::view-transition-new(cover) {
+  inset: auto 0 0;
+  animation: none;
+  mix-blend-mode: normal;
+}
+/* The peach box behind a picture grows into the company page's header. */
+::view-transition-old(company-cover),
+::view-transition-new(company-cover) {
+  height: 100%;
+  animation: none;
+  mix-blend-mode: normal;
+}
+::view-transition-group(nav-line) {
+  animation-duration: 0.4s;
+  animation-timing-function: cubic-bezier(0.3, 1.3, 0.5, 1);
+}
+::view-transition-group(company-cover),
 ::view-transition-group(company-name),
 ::view-transition-group(company-mark) {
-  animation-duration: 0.35s;
+  animation-duration: 0.4s;
   animation-timing-function: cubic-bezier(0.2, 0.8, 0.2, 1);
 }
 /* The navigation stays put while the page changes. */
@@ -631,6 +1070,43 @@
 }
 @keyframes grow-in {
   from { opacity: 0; transform: scale(0.3); }
+}
+@keyframes clap {
+  35% { transform: rotate(-17deg); }
+  60% { transform: none; }
+  75% { transform: rotate(-4deg); }
+}
+@keyframes draw-line {
+  from { stroke-dashoffset: 1; }
+}
+@keyframes part-pop {
+  from { opacity: 0; transform: scale(0.3); }
+}
+@keyframes turn {
+  from { transform: rotate(-240deg); }
+}
+@keyframes swing {
+  20% { transform: rotate(16deg); }
+  45% { transform: rotate(-11deg); }
+  70% { transform: rotate(6deg); }
+  85% { transform: rotate(-2deg); }
+}
+@keyframes roll-in {
+  0% { transform: none; }
+  30% { transform: translateX(-20px) rotate(-5deg); }
+  75% { transform: translateX(5px) rotate(2deg); }
+}
+@keyframes umbrella {
+  from { transform: scale(0.25, 0.8); }
+}
+@keyframes light {
+  from { opacity: 0.12; }
+}
+@keyframes unroll {
+  from { transform: scaleY(0.15); }
+}
+@keyframes paper-in {
+  from { transform: translateY(120px); }
 }
 @keyframes pop {
   0% { transform: scale(0.5); }

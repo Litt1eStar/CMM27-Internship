@@ -112,7 +112,7 @@ export default function AdvisorHomePage() {
       {m ? <StatusBar metrics={m} selected={filters.status} onPick={(status) => apply({ ...filters, status })} /> : !metrics.error && <SkeletonStatus />}
 
       <div ref={top} />
-      <div className="sticky top-0 z-20 -mx-4 mt-6 flex gap-2 border-b border-line bg-white px-4 py-3 md:mx-0 md:px-0">
+      <div className="sticky top-(--nav) z-20 -mx-4 mt-6 flex gap-2 border-b border-line bg-white px-4 py-3 md:mx-0 md:px-0">
         <SearchField label="ค้นหารหัสหรือชื่อ" value={search} onChange={setSearch} />
         <button type="button" className="btn btn-line px-4" onClick={() => setFilterOpen(true)}><FilterIcon />ตัวกรอง<Count n={rosterFilterCount(filters)} /></button>
         {roster.stale && <LoadingLine />}

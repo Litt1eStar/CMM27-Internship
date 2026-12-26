@@ -2,6 +2,7 @@ import { Router } from 'express';
 import { z } from 'zod';
 import { supabase } from '../lib/supabase.js';
 import { HttpError, asyncHandler, parse, unwrap } from '../lib/errors.js';
+import { directory } from '../lib/directory.js';
 import { forViewer } from '../lib/reviews.js';
 import { requireProfile } from '../middleware/auth.js';
 
@@ -64,19 +65,23 @@ router.get(
 router.get(
   '/favorites',
   asyncHandler(async (req, res) => {
-    const saved = unwrap(
-      await supabase
+    const [list, answer] = await Promise.all([
+      directory.all(),
+      supabase
         .from('company_favorites')
         .select('company_id,created_at')
         .eq('user_id', req.profile.id)
-        .order('created_at', { ascending: false })
-    );
-    if (!saved.length) return res.json({ data: [] });
-    const companies = unwrap(
-      await supabase.from('company_directory').select('*').in('id', saved.map((s) => s.company_id))
-    );
-    const byId = new Map(companies.map((c) => [c.id, c]));
-    const data = saved.map((s) => byId.get(s.company_id)).filter(Boolean).map(forViewer(req.profile));
+        .order('created_at', { ascending: false }),
+    ]);
+    const saved = unwrap(answer);
+    const byId = (companies) => new Map(companies.map((c) => [c.id, c]));
+    let companies = byId(list);
+    // One added outside the API may not be in the list yet: read it again.
+    if (saved.some((s) => !companies.has(s.company_id))) {
+      directory.clear();
+      companies = byId(await directory.all());
+    }
+    const data = saved.map((s) => companies.get(s.company_id)).filter(Boolean).map(forViewer(req.profile));
     res.json({ data });
   })
 );

@@ -3,19 +3,19 @@ import { haptic } from '../lib/feedback';
 import { AlertIcon, CheckIcon } from './Icons';
 
 const ToastContext = createContext(() => {});
-/** toast('ข้อความ') or toast('ข้อความ', { error: true }) */
+/** toast('ข้อความ'), with { error: true } or { action: { label, run } } for a button like เลิกทำ. */
 export const useToast = () => useContext(ToastContext);
 
 export function ToastProvider({ children }) {
   const [message, setMessage] = useState(null);
-  const show = useCallback((text, { error = false } = {}) => {
-    haptic(error ? 'error' : 'success');
-    setMessage({ text, error, id: Date.now() });
+  const show = useCallback((text, { error = false, action } = {}) => {
+    if (!action) haptic(error ? 'error' : 'success');
+    setMessage({ text, error, action, id: Date.now() });
   }, []);
 
   useEffect(() => {
     if (!message) return undefined;
-    const t = setTimeout(() => setMessage(null), message.error ? 6000 : 3500);
+    const t = setTimeout(() => setMessage(null), message.error || message.action ? 6000 : 3500);
     return () => clearTimeout(t);
   }, [message]);
 
@@ -28,6 +28,10 @@ export function ToastProvider({ children }) {
           <div key={message.id} className={`toast flex max-w-lg items-center gap-3 rounded px-4 py-3 font-medium text-white ${message.error ? 'bg-danger' : 'bg-ink'}`}>
             {message.error ? <AlertIcon /> : <CheckIcon />}
             {message.text}
+            {message.action && (
+              <button type="button" className="pointer-events-auto -my-3 -mr-4 min-h-12 border-l border-white/25 px-4 font-semibold underline underline-offset-4 focus-visible:outline-white"
+                onClick={() => { message.action.run(); setMessage(null); }}>{message.action.label}</button>
+            )}
           </div>
         )}
       </div>
