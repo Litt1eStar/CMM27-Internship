@@ -80,7 +80,7 @@ export default function Review({ review: r, alone, onToggleHidden }) {
       </header>
       <div className="rows md:px-5">
         {ANSWERS.filter(([key]) => r[key]).map(([key, label, Icon]) => (
-          <section key={key} data-answer className="scroll-mt-4 gap-x-6 py-5 lg:grid lg:grid-cols-[150px_1fr]">
+          <section key={key} data-answer className="scroll-mt-16 gap-x-6 py-5 lg:grid lg:grid-cols-[150px_1fr]">
             <h4 className="mb-1.5 flex items-center gap-2 self-start text-[15px] leading-[1.9] font-medium text-brand-deep lg:mb-0"><Icon size={18} />{label}</h4>
             <div className="min-w-0"><LongText label={label}>{r[key].trim()}</LongText></div>
           </section>

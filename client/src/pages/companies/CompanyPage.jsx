@@ -105,7 +105,7 @@ export default function CompanyPage() {
   }
 
   return (
-    <div className="wrap pt-4 max-md:pb-14 md:pt-8">
+    <div className="wrap pt-4 md:pt-8">
       <BackLink to="/companies" />
       {company.error && <ErrorNote onRetry={company.reload}>{company.error}</ErrorNote>}
       {!c && !company.error && <><SkeletonHead /><SkeletonReviews /></>}

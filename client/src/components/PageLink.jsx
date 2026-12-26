@@ -16,23 +16,28 @@ export default function PageLink({ to, order, onGo, ...props }) {
 }
 
 /**
- * Back to where the user came from, or to `to` when this was the first page opened. Once it is scrolled
- * out of sight, a floating copy takes its place.
+ * Back to where the user came from, or to `to` when this was the first page opened. It stays at the top of
+ * the screen while a long page scrolls, and gets a dark background there. Its container has to be as tall as the page.
  */
 export function BackLink({ to }) {
   const navigate = useNavigate();
-  const ref = useRef(null);
+  const start = useRef(null); // where the button sits before it sticks
   const [floating, setFloating] = useState(false);
   useEffect(() => {
-    const observer = new IntersectionObserver(([e]) => setFloating(!e.isIntersecting && e.boundingClientRect.top < 0));
-    observer.observe(ref.current);
+    // 11px: where .back-bar sticks (index.css).
+    const observer = new IntersectionObserver(([e]) => setFloating(!e.isIntersecting && e.boundingClientRect.top < 100), { rootMargin: '-11px 0px 0px' });
+    observer.observe(start.current);
     return () => observer.disconnect();
   }, []);
-  const back = () => navigateWithTransition(navigate, window.history.state?.idx > 0 ? -1 : to);
   return (
     <>
-      <button ref={ref} type="button" className="link -ml-1 inline-flex min-h-11 items-center gap-1 no-underline" onClick={back}><BackArrow />กลับ</button>
-      <button type="button" className={`float-back ${floating ? 'on' : ''}`} onClick={back}><BackArrow />กลับ</button>
+      <div ref={start} className="h-px" />
+      <div className="back-bar">
+        <button type="button" className={`back ${floating ? 'floating' : ''}`}
+          onClick={() => navigateWithTransition(navigate, window.history.state?.idx > 0 ? -1 : to)}>
+          <BackArrow />กลับ
+        </button>
+      </div>
     </>
   );
 }

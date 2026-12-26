@@ -243,35 +243,47 @@
   .page-fade {
     animation: page-fade 0.2s ease-out;
   }
-  /* Back button for long pages, above the phone navigation (components/PageLink.jsx). */
-  .float-back {
-    position: fixed;
-    bottom: calc(env(safe-area-inset-bottom) + 80px);
-    left: 16px;
+  /* Back button (components/PageLink.jsx). The words never move: only the dark shape behind them grows in. */
+  .back-bar {
+    position: sticky;
+    top: calc(env(safe-area-inset-top) + 10px);
     z-index: 20;
-    display: inline-flex;
-    min-height: 48px;
-    align-items: center;
-    gap: 6px;
-    padding: 0 20px 0 16px;
-    border-radius: 24px;
-    background: var(--color-ink);
-    color: var(--color-paper);
-    font-weight: 500;
-    opacity: 0;
-    visibility: hidden;
-    transform: translateY(16px) scale(0.92);
-    transition: opacity 0.2s, transform 0.28s cubic-bezier(0.2, 0.8, 0.2, 1), visibility 0s 0.28s;
+    pointer-events: none;
   }
-  .float-back.on {
-    opacity: 1;
-    visibility: visible;
-    transform: none;
-    transition-delay: 0s;
+  .back {
+    position: relative;
+    isolation: isolate;
+    display: inline-flex;
+    min-height: 44px;
+    align-items: center;
+    gap: 5px;
+    padding-inline: 4px 8px;
+    color: var(--color-brand-deep);
+    font-weight: 500;
+    pointer-events: auto;
+    transition: color 0.25s, transform 0.15s ease-out;
+  }
+  .back::before {
+    position: absolute;
+    inset: 0 -10px;
+    z-index: -1;
+    border-radius: 22px;
+    background: var(--color-ink);
+    content: '';
+    opacity: 0;
+    transform: scale(0.8, 0.6);
+    transition: opacity 0.25s, transform 0.35s cubic-bezier(0.2, 0.8, 0.2, 1);
+  }
+  .back.floating {
+    color: var(--color-paper);
     view-transition-name: float-back;
   }
-  .float-back.on:active {
-    transform: scale(0.94);
+  .back.floating::before {
+    opacity: 1;
+    transform: none;
+  }
+  .back.floating:active {
+    transform: scale(0.95);
   }
   .toast {
     animation: rise 0.22s ease-out;
@@ -461,10 +473,6 @@
     .wrap {
       padding-inline: 32px;
     }
-    .float-back {
-      bottom: 24px;
-      left: 20px;
-    }
     .h-page {
       font-size: 32px;
     }
@@ -572,7 +580,7 @@
   to { opacity: 0; }
 }
 @keyframes float-leave {
-  to { opacity: 0; transform: translateY(16px) scale(0.92); }
+  to { opacity: 0; transform: translateY(-12px); }
 }
 @keyframes page-in {
   from { opacity: 0; transform: translateY(14px); }
