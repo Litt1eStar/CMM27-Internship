@@ -31,7 +31,8 @@ Everything else in v3 still applies: API rules, privacy of reviews and favourite
   to its own step, because Portfolio can be done before Resume. Not done: a dashed outline, sitting low. Available next:
   a little higher. Done: the real paper, slid up, with its date. The first name is on the resume and the ID card.
   On phones the papers share one short row, so the orange area leaves room for the rest of the page.
-  Below: up to 3 favourites as cards, and the 4 newest companies. Phones show the student's history instead of the newest companies.
+  Below: up to 3 favourites as cards, and the 4 newest companies. Phones show the student's history instead of the newest
+  companies, as a diary: a calendar page per day, the paper of each step, the days in between, and an orange finish.
 - **Company page (students and advisors):** peach header with the picture of the business type, then the numbers, then one story per
   senior. Liked and disliked sit side by side at the same size. Short answers are set large; long ones fold as before.
   Links to each senior's story when there are several. Answers without a letter or digit ("-") are left out.

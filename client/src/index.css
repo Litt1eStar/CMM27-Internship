@@ -319,6 +319,96 @@
     stroke-width: 2.5;
     stroke-dasharray: 7 6;
   }
+  /* The student's history on phones (pages/student/History.jsx). */
+  .diary-day {
+    position: relative;
+    display: flex;
+    align-items: flex-start;
+    gap: 14px;
+  }
+  .diary-date {
+    position: relative;
+    display: grid;
+    width: 60px;
+    flex: none;
+    justify-items: center;
+    padding-bottom: 7px;
+    border-radius: 4px;
+    background: var(--color-peach);
+    line-height: 1;
+    overflow: hidden;
+  }
+  .diary-date .month {
+    justify-self: stretch;
+    padding-block: 5px 6px;
+    background: var(--color-ink);
+    color: var(--color-white);
+    font-size: 13px;
+    font-weight: 500;
+    text-align: center;
+  }
+  .diary-date .day {
+    margin-top: 7px;
+    color: var(--color-brand-deep);
+    font-size: 32px;
+    font-weight: 700;
+  }
+  .diary-date .year {
+    margin-top: 3px;
+    font-size: 12px;
+  }
+  /* The dashed line runs from one calendar page to the next. */
+  .diary > :not(:last-child) .diary-day::before {
+    position: absolute;
+    inset: 0 auto 0 29px;
+    border-left: 2px dashed var(--color-brand);
+    content: '';
+  }
+  .diary-gap {
+    margin-left: 29px;
+    padding: 12px 0 12px 44px;
+    border-left: 2px dashed var(--color-brand);
+    color: var(--color-muted);
+    font-size: 14px;
+    line-height: 1.4;
+  }
+  .diary-entry {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    min-height: 72px;
+    border-bottom: 1px solid var(--color-line);
+  }
+  .diary-entry:last-child {
+    border-bottom: 0;
+  }
+  .diary-picture {
+    width: 56px;
+    height: 56px;
+    flex: none;
+    border-radius: 4px;
+    background: var(--color-peach);
+    overflow: hidden;
+  }
+  .diary-picture .paper {
+    --turn: -4deg;
+    width: 42px;
+    margin-top: 8px;
+  }
+  .diary-time {
+    color: var(--color-muted);
+    font-size: 14px;
+  }
+  .diary-entry.finish {
+    margin-top: 4px;
+    padding: 10px;
+    border-radius: 4px;
+    background: var(--color-brand);
+    color: var(--color-white);
+  }
+  .diary-entry.finish .diary-time {
+    color: inherit;
+  }
   .id-card {
     margin-inline: -16px;
     padding-bottom: 24px;

@@ -5,19 +5,20 @@ import Paper from '../../components/Paper';
 import { RollingSteps } from '../../components/Progress';
 import { useToast } from '../../components/Toast';
 import TypePicture from '../../components/TypePicture';
-import { ErrorNote, Loading, SkeletonCards, SkeletonCompanies, SkeletonRows, Timeline } from '../../components/ui';
+import { ErrorNote, Loading, SkeletonCards, SkeletonCompanies, SkeletonRows } from '../../components/ui';
 import { api } from '../../lib/api';
 import { newest } from '../../lib/companies';
 import { companyMove } from '../../lib/companyMove';
 import { firstName, formatThaiDate } from '../../lib/format';
 import { ACTIONS, headline, nextActions, stepsDone, stepsFor } from '../../lib/status';
-import { eventTime, eventView } from '../../lib/timeline';
+import { eventTime } from '../../lib/timeline';
 import { useData } from '../../lib/useData';
 import { reducedMotion, useEntrance } from '../../lib/useEntrance';
 import { useFavorites } from '../../lib/useFavorites';
 import { CompanyCard } from '../companies/CompanyRow';
 import ActionSheet from './ActionSheet';
 import ConfirmedScreen from './ConfirmedScreen';
+import History from './History';
 
 // Phones show all four papers in one row, so the words above them are short.
 const SHORT = { resume: 'Resume', portfolio: 'Portfolio', submit: 'ยื่นสมัคร', confirm: 'ยืนยัน' };
@@ -117,10 +118,10 @@ function MyFavorites({ data, error, reload }) {
 }
 
 /** Phones only, in place of the newest companies: every step with its full date and time. */
-const MyHistory = ({ events, loading }) => (
+const MyHistory = ({ events, name, loading }) => (
   <section className="md:hidden">
     <h2 className="h-section mb-4">ประวัติของฉัน</h2>
-    {events ? <Timeline items={events.map((e) => eventView(e))} /> : loading && <SkeletonRows count={3} />}
+    {events ? <History events={events} name={name} /> : loading && <SkeletonRows count={3} />}
   </section>
 );
 
@@ -190,7 +191,7 @@ export default function StudentHomePage() {
         {error && <div className="mb-8"><ErrorNote onRetry={reload}>{error}</ErrorNote></div>}
         <div className="grid items-start gap-x-14 gap-y-10 lg:grid-cols-[1.5fr_1fr]">
           <MyFavorites data={shown} error={favorites.error} reload={favorites.reload} />
-          <MyHistory events={ready ? events : null} loading={!error} />
+          <MyHistory events={ready ? events : null} name={firstName(progress.data?.full_name)} loading={!error} />
           <NewCompanies favorites={shown ?? []} />
         </div>
       </div>

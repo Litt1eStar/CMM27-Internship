@@ -26,5 +26,11 @@ export function formatThaiDateTime(value, { seconds = false } = {}) {
   return `${p.day} ${p.month} ${p.year} ${p.hour}:${p.minute}${seconds ? `:${p.second}` : ''}`;
 }
 
+/** "21:30 น." */
+export function formatThaiTime(value) {
+  const p = parts(value);
+  return `${p.hour}:${p.minute} น.`;
+}
+
 /** The part of a full name used in greetings. */
 export const firstName = (fullName) => (fullName ?? '').trim().split(/\s+/)[0];
