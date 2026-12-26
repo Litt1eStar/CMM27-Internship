@@ -70,14 +70,14 @@ function Desk({ progress, events, loading, saving, onAction }) {
         )}
         {progress && (
           <>
-            <div className="grid grid-cols-[auto_1fr] items-center gap-x-5 gap-y-4 md:grid-cols-[auto_1fr_auto] md:items-end md:gap-x-11">
+            <div className="grid grid-cols-[auto_1fr] items-center gap-x-5 gap-y-4 md:grid-cols-[auto_1fr_auto] md:items-end md:gap-x-11 wide:grid-cols-[auto_auto_1fr] wide:gap-x-16">
               <RollingSteps done={done} role="img" aria-label={`ทำแล้ว ${done} จาก 4 ขั้นตอน`} className="text-[72px] md:text-[150px] lg:text-[190px]" />
               <div className="min-w-0 md:pb-3">
                 {name && <p className="md:text-lg">สวัสดี {name}</p>}
                 <h1 className="text-[22px] leading-tight font-semibold text-balance md:text-[29px] lg:text-[42px]">{title}</h1>
                 <p className="mt-0.5 text-[15px] leading-snug text-balance md:mt-1 md:text-lg">{sub}</p>
               </div>
-              <div className="flex flex-wrap gap-2.5 empty:hidden max-md:col-span-2 md:flex-col md:pb-3">
+              <div className="flex flex-wrap gap-2.5 empty:hidden max-md:col-span-2 md:flex-col md:pb-3 wide:items-start">
                 {nextActions(progress).map((a) => (
                   <button key={a} type="button" disabled={saving} className="btn btn-white flex-1 whitespace-nowrap max-md:px-2 md:min-h-14 md:flex-none md:text-lg" onClick={() => onAction(a)}>{ACTIONS[a].button}</button>
                 ))}

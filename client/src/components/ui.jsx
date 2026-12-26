@@ -86,10 +86,10 @@ export const SkeletonRows = ({ count = 6 }) => (
 
 /** Same shape as a company row. `short` is the two-line one on the home page. */
 export const SkeletonCompanies = ({ count = 6, short = false }) => (
-  <Loading className="rows">
+  <Loading className={short ? 'rows' : 'rows company-list'}>
     {Array.from({ length: count }, (_, i) => (
-      <div key={i} className={`flex gap-4 py-3 md:items-center ${short ? '' : 'min-h-[104px] md:min-h-0'}`}>
-        <div className={`skeleton flex-none ${short ? 'h-[66px] w-[88px]' : 'h-16 w-19 md:h-[78px] md:w-[104px]'}`} />
+      <div key={i} className={`flex gap-4 py-3 md:items-center ${short ? '' : 'min-h-[104px] md:min-h-0 wide:min-h-32 wide:gap-5.5 wide:py-0'}`}>
+        <div className={`skeleton flex-none ${short ? 'h-[66px] w-[88px]' : 'h-16 w-19 md:h-[78px] md:w-[104px] wide:h-auto wide:w-42 wide:self-stretch wide:rounded-r-none'}`} />
         <div className="flex flex-1 flex-col gap-2.5 pt-1">
           <div className={`skeleton h-4 ${WIDTHS[i % 4]}`} />
           <div className="skeleton h-3 w-1/4" />

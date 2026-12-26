@@ -105,13 +105,13 @@ const SkeletonHead = () => (
 function Alike({ company }) {
   const { data, error } = useData('companies?', api.allCompanies);
   if (error && !data) return null;
-  if (!data) return <SkeletonCards className="cards shelf" />;
+  if (!data) return <SkeletonCards className="cards shelf max-w-[1056px]" />;
   const { same, companies } = alike(data, company, 3);
   if (!companies.length) return null;
   return (
     <section className="arrive border-t border-line pt-7">
       <h2 className="h-section mb-4">{same ? 'บริษัทแนวเดียวกันที่มีรีวิว' : 'บริษัทที่รุ่นพี่ให้คะแนนสูง'}</h2>
-      <ul className="cards shelf no-scrollbar">{companies.map((c) => <CompanyCard key={c.id} company={c} still />)}</ul>
+      <ul className="cards shelf no-scrollbar max-w-[1056px]">{companies.map((c) => <CompanyCard key={c.id} company={c} still />)}</ul>
     </section>
   );
 }
@@ -183,7 +183,7 @@ export default function CompanyPage() {
               </>
             )}
             {reviews.data?.length > 0 && (
-              <div className="grid items-start gap-x-16 gap-y-12 pt-8 md:grid-cols-[minmax(0,1fr)_240px] lg:grid-cols-[minmax(0,1fr)_280px]">
+              <div className="grid items-start gap-x-16 gap-y-12 pt-8 md:grid-cols-[minmax(0,1fr)_240px] lg:grid-cols-[minmax(0,1fr)_280px] wide:grid-cols-[minmax(0,1fr)_400px] wide:gap-x-24">
                 <section>
                   <h2 className="sr-only">ประสบการณ์ของรุ่นพี่</h2>
                   {reviews.data.length > 1 && <StoryLinks reviews={reviews.data} />}
