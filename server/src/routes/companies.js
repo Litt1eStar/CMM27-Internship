@@ -2,7 +2,7 @@ import { Router } from 'express';
 import { z } from 'zod';
 import { supabase } from '../lib/supabase.js';
 import { HttpError, asyncHandler, parse, unwrap } from '../lib/errors.js';
-import { REVIEW_COLUMNS, forViewer } from '../lib/reviews.js';
+import { REVIEW_COLUMNS, forViewer, withPositions } from '../lib/reviews.js';
 import { requireProfile } from '../middleware/auth.js';
 
 const router = Router();
@@ -71,7 +71,7 @@ router.get(
     if (query.paid) request = request.eq('is_paid', true);
     if (query.recommended) request = request.eq('is_recommended', true);
 
-    res.json({ data: unwrap(await request).map(forViewer(req.profile)) });
+    res.json({ data: (await withPositions(unwrap(await request))).map(forViewer(req.profile)) });
   })
 );
 

@@ -1,54 +1,79 @@
 import { useState } from 'react';
-import CompanyMark from '../../components/CompanyMark';
-import { CheckIcon } from '../../components/Icons';
 import MovingList from '../../components/MovingList';
 import PageLink from '../../components/PageLink';
-import { RollingSteps, StepsBar } from '../../components/Progress';
+import Paper from '../../components/Paper';
+import { RollingSteps } from '../../components/Progress';
 import { useToast } from '../../components/Toast';
-import { ErrorNote, Loading, SkeletonCompanies, SkeletonRows, Timeline } from '../../components/ui';
+import TypePicture from '../../components/TypePicture';
+import { ErrorNote, Loading, SkeletonCards, SkeletonCompanies } from '../../components/ui';
 import { api } from '../../lib/api';
 import { newest } from '../../lib/companies';
 import { companyMove } from '../../lib/companyMove';
-import { formatThaiDate } from '../../lib/format';
+import { firstName, formatThaiDate } from '../../lib/format';
 import { ACTIONS, headline, nextActions, stepsDone, stepsFor } from '../../lib/status';
-import { eventTime, eventView } from '../../lib/timeline';
+import { eventTime } from '../../lib/timeline';
 import { useData } from '../../lib/useData';
 import { reducedMotion, useEntrance } from '../../lib/useEntrance';
+import { useFavorites } from '../../lib/useFavorites';
+import { CompanyCard } from '../companies/CompanyRow';
 import ActionSheet from './ActionSheet';
 import ConfirmedScreen from './ConfirmedScreen';
 
-function Banner({ progress, loading, saving, onAction }) {
+/** One step as a paper on the desk: an outline sitting low until it is done, then the real thing slides up. */
+function Step({ step: s, date, name }) {
+  const [before] = useState(s.done); // only a step finished just now drops in
+  const place = s.done ? 'done' : s.hint ? '' : 'next';
+  return (
+    <li className={`desk-step ${place} ${s.done && !before ? 'just-done' : ''}`}>
+      <div className="desk-rise">
+        <div className="text-[17px] leading-snug font-semibold">{s.label}{s.done && <span className="sr-only"> เสร็จแล้ว</span>}</div>
+        <div className="desk-note">{s.done ? date && formatThaiDate(date) : (s.hint ?? 'ทำต่อได้เลย')}</div>
+        <Paper step={s.key} done={s.done} name={name} />
+      </div>
+    </li>
+  );
+}
+
+function Desk({ progress, events, loading, saving, onAction }) {
+  const enter = useEntrance('desk', Boolean(progress));
   const done = progress ? stepsDone(progress) : 0;
   const [title, sub] = progress ? headline(progress) : ['', ''];
-  const name = (progress?.full_name || '').trim().split(/\s+/)[0];
+  const name = firstName(progress?.full_name);
   return (
-    <section className="on-brand relative -mt-px bg-brand text-white">
-      <div className="wrap flex min-h-[340px] flex-col gap-6 pt-6 pb-8 md:min-h-[380px] md:pb-12">
-        <h1 className="text-lg font-medium">{name ? `สวัสดี ${name}` : 'ความคืบหน้าของฉัน'}</h1>
-        {!progress && loading && (
-          <Loading className="mt-auto flex flex-col gap-6 [&_.skeleton]:bg-white/25">
-            <div className="flex flex-col gap-5 md:flex-row md:items-end md:gap-10">
-              <div className="skeleton h-[100px] w-40 md:h-[158px] md:w-64" />
-              <div className="flex-1"><div className="skeleton h-8 w-3/5" /><div className="skeleton mt-3 h-5 w-4/5 max-w-md" /></div>
-            </div>
-            <div className="skeleton h-2" />
-          </Loading>
+    <section className="on-brand relative -mt-px overflow-hidden bg-brand text-white">
+      <div className="wrap pt-6 md:pt-10">
+        {!progress && (
+          <>
+            <h1 className="sr-only">ความคืบหน้าของฉัน</h1>
+            {loading ? (
+              <Loading className="[&_.skeleton]:bg-white/25">
+                <div className="flex flex-col gap-5 md:flex-row md:items-end md:gap-11">
+                  <div className="skeleton h-[104px] w-44 md:h-[180px] md:w-72" />
+                  <div className="flex-1"><div className="skeleton h-9 w-3/5" /><div className="skeleton mt-3 h-5 w-4/5 max-w-md" /></div>
+                </div>
+                <div className="desk">{[0, 1, 2, 3].map((i) => <div key={i} className="desk-step"><div className="skeleton h-5 w-24" /><div className="skeleton mt-6 h-full" /></div>)}</div>
+              </Loading>
+            ) : <div className="h-40" />}
+          </>
         )}
         {progress && (
           <>
-            <div className="mt-auto flex flex-col gap-x-10 gap-y-5 md:flex-row md:items-end">
-              <RollingSteps done={done} role="img" aria-label={`ทำแล้ว ${done} จาก 4 ขั้นตอน`} className="text-[112px] md:text-[176px]" />
-              <div className="flex-1">
-                <p className="text-[28px] leading-tight font-semibold text-balance md:text-[36px]">{title}</p>
+            <div className="flex flex-col gap-x-11 gap-y-4 md:flex-row md:items-end">
+              <RollingSteps done={done} role="img" aria-label={`ทำแล้ว ${done} จาก 4 ขั้นตอน`} className="text-[104px] md:text-[150px] lg:text-[190px]" />
+              <div className="flex-1 md:pb-3">
+                {name && <p className="text-lg">สวัสดี {name}</p>}
+                <h1 className="text-[29px] leading-tight font-semibold text-balance lg:text-[42px]">{title}</h1>
                 <p className="mt-1 text-lg">{sub}</p>
               </div>
-              <div className="flex flex-wrap gap-3">
+              <div className="flex flex-col gap-2.5 md:pb-3">
                 {nextActions(progress).map((a) => (
-                  <button key={a} type="button" disabled={saving} className="btn btn-white min-h-14 flex-1 text-lg whitespace-nowrap" onClick={() => onAction(a)}>{ACTIONS[a].button}</button>
+                  <button key={a} type="button" disabled={saving} className="btn btn-white min-h-14 text-lg whitespace-nowrap" onClick={() => onAction(a)}>{ACTIONS[a].button}</button>
                 ))}
               </div>
             </div>
-            <StepsBar done={done} track="bg-white/30" fill="bg-white" />
+            <ol className={`desk ${enter}`}>
+              {stepsFor(progress).map((s) => <Step key={s.key} step={s} date={eventTime(events, s.event)} name={name} />)}
+            </ol>
           </>
         )}
       </div>
@@ -56,65 +81,54 @@ function Banner({ progress, loading, saving, onAction }) {
   );
 }
 
-/** Number of the step, or a tick that draws itself when the step has just been finished. */
-function StepMark({ done, n }) {
-  const [before] = useState(done);
-  return (
-    <span className={`flex size-9 flex-none items-center justify-center rounded-full border font-semibold transition-colors duration-300 ${done ? 'border-brand bg-brand text-white' : 'border-edge text-muted'} ${done && !before ? 'pop tick' : ''}`}>
-      {done ? <CheckIcon size={18} /> : n}
-    </span>
-  );
-}
+const SectionHead = ({ title, to }) => (
+  <div className="mb-3 flex items-baseline justify-between">
+    <h2 className="h-section">{title}</h2>
+    <PageLink to={to} className="link">ดูทั้งหมด</PageLink>
+  </div>
+);
 
-function Steps({ progress, events }) {
+const SHOWN = 3;
+
+function MyFavorites({ data, error, reload }) {
   return (
-    <section>
-      <h2 className="h-section mb-2">ขั้นตอนของฉัน</h2>
-      <ol className="rows border-y border-line">
-        {stepsFor(progress).map((s, i) => (
-          <li key={s.key} className="flex items-center gap-4 py-4">
-            <StepMark done={s.done} n={i + 1} />
-            <div className="flex-1">
-              <div className="font-medium">{s.label}{s.done && <span className="sr-only"> เสร็จแล้ว</span>}</div>
-              {!s.done && s.hint && <div className="hint">{s.hint}</div>}
-            </div>
-            {s.done && <span className="hint">{formatThaiDate(eventTime(events, s.event))}</span>}
-          </li>
-        ))}
-      </ol>
-      <p className="hint mt-3">แต่ละขั้นตอนบันทึกแล้วย้อนกลับไม่ได้</p>
+    <section className="min-w-0">
+      <SectionHead title="รายการโปรดของฉัน" to="/favorites" />
+      {error && !data && <ErrorNote onRetry={reload}>{error}</ErrorNote>}
+      {!data && !error && <SkeletonCards className="cards shelf" />}
+      {data?.length === 0 && <p className="border-t border-line py-4 text-muted">กดรูปหัวใจที่บริษัทไหนก็ได้ แล้วบริษัทนั้นจะมาอยู่ที่นี่</p>}
+      {data?.length > 0 && <ul className="cards shelf no-scrollbar">{data.slice(0, SHOWN).map((c) => <CompanyCard key={c.id} company={c} />)}</ul>}
     </section>
   );
 }
 
-function NewCompany({ company: c }) {
+/** `still`: the company is also among the favourites above, and only one of them can move to its page. */
+function NewCompany({ company: c, still }) {
   const move = companyMove(c);
   return (
-    <li data-id={c.id} className="row flex items-center gap-4 py-3">
-      <CompanyMark name={c.name} data-move="mark" style={move.mark} />
+    <li data-id={c.id} className="row picture-hover flex items-center gap-4 py-3">
+      <span data-move="mark" style={still ? undefined : move.mark} className="picture-box h-[66px] w-[88px] flex-none"><TypePicture type={c.business_type} /></span>
       <div className="min-w-0 leading-snug">
-        <PageLink to={`/companies/${c.id}`} onGo={move.open} className="row-link font-medium"><span data-move="name" className="inline-block" style={move.name}>{c.name}</span></PageLink>
+        <PageLink to={`/companies/${c.id}`} onGo={move.open} className="row-link font-medium break-words"><span data-move="name" className="inline-block max-w-full" style={still ? undefined : move.name}>{c.name}</span></PageLink>
         <div className="hint">{c.business_type}</div>
       </div>
     </li>
   );
 }
 
-function NewCompanies() {
+function NewCompanies({ favorites }) {
   const { data, error, reload } = useData('companies?', () => api.companies());
   const enter = useEntrance('home', Boolean(data));
+  const shown = data ? newest(data, 4) : [];
   return (
-    <section>
-      <div className="mb-2 flex items-baseline justify-between">
-        <h2 className="h-section">บริษัทที่เพิ่มล่าสุด</h2>
-        <PageLink to="/companies" className="link">ดูทั้งหมด</PageLink>
-      </div>
+    <section className="min-w-0">
+      <SectionHead title="บริษัทที่เพิ่มล่าสุด" to="/companies" />
       {error && !data && <ErrorNote onRetry={reload}>{error}</ErrorNote>}
-      {!data && !error && <SkeletonCompanies count={5} short />}
+      {!data && !error && <SkeletonCompanies count={4} short />}
       {data?.length === 0 && <p className="text-muted">ยังไม่มีบริษัทในฐานข้อมูล</p>}
       {data?.length > 0 && (
-        <MovingList ids={newest(data, 5).map((c) => c.id)} className={`rows ${enter} border-y border-line`}>
-          {newest(data, 5).map((c) => <NewCompany key={c.id} company={c} />)}
+        <MovingList ids={shown.map((c) => c.id)} className={`rows ${enter} border-y border-line`}>
+          {shown.map((c) => <NewCompany key={c.id} company={c} still={favorites.some((f) => f.id === c.id)} />)}
         </MovingList>
       )}
     </section>
@@ -124,6 +138,7 @@ function NewCompanies() {
 export default function StudentHomePage() {
   const progress = useData('progress', api.myProgress);
   const timeline = useData('timeline', api.myTimeline);
+  const favorites = useData('favorites', useFavorites().load);
   const [action, setAction] = useState(null);
   const [saving, setSaving] = useState(false); // a step is recorded but the page still shows the old one
   const [confirmed, setConfirmed] = useState(false);
@@ -145,20 +160,12 @@ export default function StudentHomePage() {
   const events = timeline.data ?? [];
   return (
     <>
-      <Banner progress={progress.data} loading={!progress.error} onAction={setAction} saving={saving} />
-      <div className="wrap pt-8 md:pt-12">
+      <Desk progress={ready ? progress.data : null} events={events} loading={!error} onAction={setAction} saving={saving} />
+      <div className="wrap pt-9 md:pt-12">
         {error && <div className="mb-8"><ErrorNote onRetry={reload}>{error}</ErrorNote></div>}
-        <div className="grid items-start gap-x-16 gap-y-10 md:grid-cols-[1.25fr_1fr]">
-          <div className="grid gap-10">
-            {ready ? <Steps progress={progress.data} events={events} /> : !error && <SkeletonRows count={4} />}
-            {ready && (
-              <section>
-                <h2 className="h-section mb-4">ประวัติของฉัน</h2>
-                <Timeline items={events.map((e) => eventView(e))} />
-              </section>
-            )}
-          </div>
-          <NewCompanies />
+        <div className="grid items-start gap-x-14 gap-y-10 lg:grid-cols-[1.5fr_1fr]">
+          <MyFavorites data={favorites.data} error={favorites.error} reload={favorites.reload} />
+          <NewCompanies favorites={favorites.data?.slice(0, SHOWN) ?? []} />
         </div>
       </div>
       {action && <ActionSheet action={action} onClose={() => setAction(null)} onDone={onDone} />}

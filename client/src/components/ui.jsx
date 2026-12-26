@@ -87,12 +87,25 @@ export const SkeletonRows = ({ count = 6 }) => (
 export const SkeletonCompanies = ({ count = 6, short = false }) => (
   <Loading className="rows">
     {Array.from({ length: count }, (_, i) => (
-      <div key={i} className={`flex gap-4 py-3 md:items-center ${short ? '' : 'min-h-[90px] md:min-h-0'}`}>
-        <div className="skeleton size-11 flex-none" />
+      <div key={i} className={`flex gap-4 py-3 md:items-center ${short ? '' : 'min-h-[104px] md:min-h-0'}`}>
+        <div className={`skeleton flex-none ${short ? 'h-[66px] w-[88px]' : 'h-16 w-19 md:h-[78px] md:w-[104px]'}`} />
         <div className="flex flex-1 flex-col gap-2.5 pt-1">
           <div className={`skeleton h-4 ${WIDTHS[i % 4]}`} />
           <div className="skeleton h-3 w-1/4" />
         </div>
+      </div>
+    ))}
+  </Loading>
+);
+
+/** Same shape as a company card. */
+export const SkeletonCards = ({ count = 3, className }) => (
+  <Loading className={className}>
+    {Array.from({ length: count }, (_, i) => (
+      <div key={i}>
+        <div className="skeleton aspect-4/3" />
+        <div className={`skeleton mt-4 h-4 ${WIDTHS[i % 4]}`} />
+        <div className="skeleton mt-2.5 h-3 w-1/3" />
       </div>
     ))}
   </Loading>

@@ -210,3 +210,14 @@ test('the early profile lookup never trusts what a token claims', async () => {
   assert.equal((await raw(jwt(victim, 'odd'))).body.profile.id, 'u2'); // Supabase's answer wins
   assert.equal((await raw(jwt(victim, 'forged'))).status, 401);
 });
+
+test('lists show positions from visible reviews only', async () => {
+  const review = (id, position, is_hidden = false) => ({ id, company_id: 'c1', position, is_hidden });
+  tables.company_reviews = [review('r1', 'Designer'), review('r2', ' Designer '), review('r3', 'Editor'), review('r4', 'Secret job', true), review('r5', null)];
+  for (const who of ['somchai', 'advisor']) {
+    const { data } = await call(who, 'GET', '/api/companies');
+    assert.deepEqual(data.map((c) => [c.id, c.positions]), [['c1', ['Designer', 'Editor']], ['c2', []]]);
+  }
+  const saved = await call('kamonwan', 'GET', '/api/me/favorites');
+  assert.deepEqual(saved.data[0].positions, ['Designer', 'Editor']);
+});

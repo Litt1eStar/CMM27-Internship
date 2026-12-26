@@ -2,7 +2,7 @@ import { Router } from 'express';
 import { z } from 'zod';
 import { supabase } from '../lib/supabase.js';
 import { HttpError, asyncHandler, parse, unwrap } from '../lib/errors.js';
-import { forViewer } from '../lib/reviews.js';
+import { forViewer, withPositions } from '../lib/reviews.js';
 import { requireProfile } from '../middleware/auth.js';
 
 const router = Router();
@@ -75,7 +75,7 @@ router.get(
     const companies = unwrap(
       await supabase.from('company_directory').select('*').in('id', saved.map((s) => s.company_id))
     );
-    const byId = new Map(companies.map((c) => [c.id, c]));
+    const byId = new Map((await withPositions(companies)).map((c) => [c.id, c]));
     const data = saved.map((s) => byId.get(s.company_id)).filter(Boolean).map(forViewer(req.profile));
     res.json({ data });
   })

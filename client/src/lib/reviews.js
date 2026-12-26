@@ -62,3 +62,14 @@ export function splitPosition(position) {
 
 const hhmm = (t) => t.slice(0, 5);
 export const workHours = (r) => (r.start_time && r.end_time ? `${hhmm(r.start_time)}–${hhmm(r.end_time)} น.` : null);
+
+/** Whether someone wrote a real answer: "-" and "." are left out. */
+export const answered = (text) => /[\p{L}\p{N}]/u.test(text ?? '');
+
+/** Positions for one line of a list: the first two, and how many more. Null when there are none. */
+export function positionsText(positions = []) {
+  const names = [...new Set(positions.filter(answered).map((p) => splitPosition(p).name))];
+  if (!names.length) return null;
+  const rest = names.length - 2;
+  return names.slice(0, 2).join(', ') + (rest > 0 ? ` และอีก ${rest} ตำแหน่ง` : '');
+}

@@ -19,6 +19,8 @@
   --color-edge: #98877f; /* field and chip outlines, 3:1 on white */
   --color-paper: #ffffff;
   --color-wash: #faf6f3;
+  --color-peach: #fbe0d0; /* behind pictures, company header */
+  --color-stone: #f1ebe7;
   --color-confirmed: #1f7a55;
   --color-danger: #b42318;
   --color-danger-soft: #fdeeec;
@@ -207,6 +209,111 @@
     position: absolute;
     inset: 0;
     content: '';
+  }
+  /* Pictures of what a company does (components/TypePicture.jsx). */
+  .picture-box {
+    display: grid;
+    place-items: center;
+    overflow: hidden;
+    background: var(--color-peach);
+  }
+  .type-picture {
+    display: block;
+    width: 80%;
+    transition: transform 0.35s cubic-bezier(0.2, 0.8, 0.2, 1);
+  }
+  .picture-hover:hover .type-picture {
+    transform: scale(1.07) rotate(-2deg);
+  }
+  .cards {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 26px 14px;
+  }
+  /* The orange desk on the student's home page: four papers standing in it. */
+  .desk {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 24px 18px;
+    margin-top: 28px;
+  }
+  .desk-step {
+    height: 212px;
+    overflow: hidden;
+    border-bottom: 5px solid var(--color-ink);
+  }
+  .desk-rise {
+    transform: translateY(44px);
+    transition: transform 0.7s cubic-bezier(0.2, 0.9, 0.3, 1);
+  }
+  .next .desk-rise {
+    transform: translateY(22px);
+  }
+  .done .desk-rise {
+    transform: none;
+  }
+  .desk-note {
+    margin-bottom: 12px;
+    font-size: 14px;
+    line-height: 1.4;
+  }
+  .paper {
+    display: block;
+    width: 92%;
+    margin-inline: auto;
+    overflow: visible;
+    font-family: var(--font-sans);
+    transform: rotate(var(--turn, 0deg));
+    transform-origin: 50% 100%;
+  }
+  .done .paper {
+    filter: drop-shadow(0 6px 0 rgb(35 24 21 / 0.22));
+  }
+  .just-done .paper {
+    animation: paper-in 0.7s cubic-bezier(0.2, 1.2, 0.4, 1);
+  }
+  .desk-step:nth-child(1) { --turn: -3deg; }
+  .desk-step:nth-child(2) { --turn: 2deg; }
+  .desk-step:nth-child(3) { --turn: -2deg; }
+  .desk-step:nth-child(4) { --turn: 3deg; }
+  .outline-only * {
+    display: none;
+  }
+  .outline-only .o {
+    display: inline;
+    fill: none;
+    stroke: var(--color-paper);
+    stroke-width: 2.5;
+    stroke-dasharray: 7 6;
+  }
+  .id-card {
+    margin-inline: -16px;
+    padding-bottom: 24px;
+    background: var(--color-brand);
+  }
+  .id-card .paper {
+    width: 190px;
+  }
+  /* Company page header: peach from edge to edge, up to and behind the back button. */
+  .company-head {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    padding-block: 10px 22px;
+  }
+  .company-head::before {
+    position: absolute;
+    inset: -57px calc(50% - 50vw) 0; /* padding and back button above it */
+    z-index: -1;
+    background: var(--color-peach);
+    content: '';
+  }
+  .company-head .picture {
+    width: 260px;
+    margin: 4px -12px -4px auto;
+  }
+  .company-head .type-picture {
+    width: 100%;
   }
   .no-scrollbar {
     scrollbar-width: none;
@@ -486,6 +593,9 @@
 
 @media (min-width: 1024px) {
   @layer components {
+    .desk.desk {
+      height: 320px;
+    }
     .job-title {
       font-size: clamp(42px, 4.5vw, 76px);
     }
@@ -499,6 +609,53 @@
 }
 @media (min-width: 768px) {
   @layer components {
+    .cards {
+      grid-template-columns: repeat(3, 1fr);
+      gap: 32px 20px;
+    }
+    .desk {
+      grid-template-columns: repeat(4, 1fr);
+      gap: 32px;
+      height: 236px;
+      margin-top: 40px;
+    }
+    /* Here the edge of the orange cuts the papers. */
+    .desk-step {
+      height: auto;
+      overflow: visible;
+      border: 0;
+    }
+    .desk-rise {
+      transform: translateY(88px);
+    }
+    .next .desk-rise {
+      transform: translateY(48px);
+    }
+    .desk-note {
+      margin-bottom: 18px;
+    }
+    .paper {
+      width: 100%;
+    }
+    .id-card {
+      margin-inline: 0;
+      padding-bottom: 40px;
+    }
+    .id-card .paper {
+      width: 70%;
+    }
+    .company-head {
+      min-height: 320px;
+      justify-content: center;
+      padding-block: 8px 40px;
+    }
+    .company-head .picture {
+      position: absolute;
+      right: 0;
+      bottom: -14px;
+      width: min(440px, 40%);
+      margin: 0;
+    }
     .wrap {
       padding-inline: 32px;
     }
@@ -539,6 +696,21 @@
   }
 }
 @media (max-width: 767px) {
+  @layer components {
+    /* Favourites on the home page: swipe sideways. */
+    .shelf {
+      display: flex;
+      margin-inline: -16px;
+      padding-inline: 16px;
+      overflow-x: auto;
+      scroll-snap-type: x proximity;
+      scroll-padding-inline: 16px;
+    }
+    .shelf > * {
+      flex: 0 0 220px;
+      scroll-snap-align: start;
+    }
+  }
   /* Phones only: hiding a desktop scrollbar would make the page jump. */
   html:has(dialog[open]) {
     overflow: hidden;
@@ -631,6 +803,9 @@
 }
 @keyframes grow-in {
   from { opacity: 0; transform: scale(0.3); }
+}
+@keyframes paper-in {
+  from { transform: translateY(120px); }
 }
 @keyframes pop {
   0% { transform: scale(0.5); }

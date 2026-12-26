@@ -13,10 +13,13 @@ const key = (ids) => ids.join('\n');
 export default class MovingList extends Component {
   list = createRef();
 
-  /** Where each row is, measured from the top of the list so scrolling doesn't count. */
+  /** Where each row is, measured from the corner of the list so scrolling doesn't count. */
   places() {
-    const top = this.list.current.getBoundingClientRect().top;
-    return new Map([...this.list.current.children].map((el) => [el.dataset.id, el.getBoundingClientRect().top - top]));
+    const list = this.list.current.getBoundingClientRect();
+    return new Map([...this.list.current.children].map((el) => {
+      const box = el.getBoundingClientRect();
+      return [el.dataset.id, { x: box.left - list.left, y: box.top - list.top }];
+    }));
   }
 
   getSnapshotBeforeUpdate(prev) {
@@ -26,16 +29,16 @@ export default class MovingList extends Component {
   componentDidUpdate(prevProps, prevState, before) {
     if (!before) return;
     const list = this.list.current;
-    const top = list.getBoundingClientRect().top;
+    const { top, left } = list.getBoundingClientRect();
     const entering = list.classList.contains('enter'); // its rows already have their own entrance
     const rows = [...list.children].map((el) => [el, el.getBoundingClientRect()]);
     let added = 0;
     for (const [el, box] of rows) {
       if (box.bottom < 0 || box.top > window.innerHeight) continue;
       const from = before.get(el.dataset.id);
-      const move = from === undefined ? null : from - (box.top - top);
-      if (move !== null && Math.abs(move) < window.innerHeight) {
-        if (Math.abs(move) > 1) el.animate({ transform: [`translateY(${move}px)`, 'none'] }, { duration: 320, easing: EASE });
+      const move = from && { x: from.x - (box.left - left), y: from.y - (box.top - top) };
+      if (move && Math.abs(move.y) < window.innerHeight) {
+        if (Math.abs(move.x) > 1 || Math.abs(move.y) > 1) el.animate({ transform: [`translate(${move.x}px, ${move.y}px)`, 'none'] }, { duration: 320, easing: EASE });
       } else if (!entering) {
         el.animate({ opacity: [0, 1], transform: ['translateY(10px)', 'none'] }, { duration: 280, delay: Math.min(added++, 8) * 25, easing: EASE, fill: 'backwards' });
       }

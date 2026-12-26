@@ -28,22 +28,32 @@ async (page) => {
   if (flags[1]) timeline.push(ev(3, 'PORTFOLIO_COMPLETED', 'RESUME_DONE', 'PORTFOLIO_DONE', 5));
   if (flags[2] === 'APPLICATIONS_SUBMITTED') timeline.push(ev(4, 'APPLICATIONS_SUBMITTED', 'PORTFOLIO_DONE', 'APPLICATIONS_SUBMITTED', 2));
 
+  // As in 001_schema.sql.
   const types = [
-    { id: 1, name_th: 'ซอฟต์แวร์และไอที' },
-    { id: 2, name_th: 'สื่อและโฆษณา' },
-    { id: 3, name_th: 'เกมและแอนิเมชัน' },
-  ];
+    'โปรดักชั่น งานโฆษณา และสื่อออนไลน์',
+    'ผลิตรายการโทรทัศน์',
+    'ผลิตสื่อออนไลน์และออฟไลน์',
+    'งานออกแบบ',
+    'งานการศึกษา งานฝึกอบรม',
+    'งานวิศวกรรม',
+    'งานบริการ งานท่องเที่ยว',
+    'งานไอที',
+    'งานประกันภัย',
+    'งานการตลาด',
+    'งานอสังหาริมทรัพย์',
+    'งานขาย',
+  ].map((name_th, i) => ({ id: i + 1, name_th }));
   const company = (id, name, typeId, mode, source, url, daysAgo, mine, note = null) => ({
     id, name, url, work_mode: mode, source_type: source, note, business_type_id: typeId,
     business_type: types.find((t) => t.id === typeId).name_th, created_by: mine ? me.id : 'someone-else',
     created_by_name: null, created_at: iso(daysAgo), updated_at: iso(daysAgo),
   });
   let companies = [
-    company('c1', 'บริษัท ตัวอย่าง ดิจิทัล จำกัด', 1, 'HYBRID', 'SENIOR', 'https://example.com', 30, false),
-    company('c2', 'Pixel Test Studio', 3, 'ONSITE', 'CLASSMATE', null, 3, true, 'เปิดรับตำแหน่ง 3D Artist ถึงเดือนมีนาคม'),
-    company('c3', 'Mock Media Co.', 2, 'ONLINE', 'SENIOR', 'https://example.org', 12, false),
+    company('c1', 'บริษัท ตัวอย่าง ดิจิทัล จำกัด', 8, 'HYBRID', 'SENIOR', 'https://example.com', 30, false),
+    company('c2', 'Pixel Test Studio', 4, 'ONSITE', 'CLASSMATE', null, 3, true, 'เปิดรับตำแหน่ง 3D Artist ถึงเดือนมีนาคม'),
+    company('c3', 'Mock Media Co.', 1, 'ONLINE', 'SENIOR', 'https://example.org', 12, false),
     company('c4', 'บริษัท ทดลอง ครีเอทีฟ โปรดักชัน แอนด์ เอ็นเตอร์เทนเมนต์ (ประเทศไทย) จำกัด', 2, 'ONSITE', 'CLASSMATE', 'https://example.net', 40, false),
-    ...Array.from({ length: 20 }, (_, i) => company(`d${i}`, `Sample Company ${i + 1}`, (i % 3) + 1, ['ONSITE', 'ONLINE', 'HYBRID'][i % 3], 'SENIOR', null, 50 + i, false)),
+    ...Array.from({ length: 20 }, (_, i) => company(`d${i}`, `Sample Company ${i + 1}`, (i % 12) + 1, ['ONSITE', 'ONLINE', 'HYBRID'][i % 3], 'SENIOR', null, 50 + i, false)),
   ];
 
   const review = (id, company_id, extra = {}) => ({
@@ -75,6 +85,7 @@ async (page) => {
     return {
       ...c, review_count: v.length, recommend_count, avg_overall: v.length ? v.reduce((a, x) => a + x.rating_overall, 0) / v.length : null,
       is_paid: v.some((x) => x.daily_pay !== 'NONE'), is_recommended: recommend_count * 2 > v.length,
+      positions: [...new Set(v.map((x) => x.position))],
     };
   };
   let favorites = ['c3'];

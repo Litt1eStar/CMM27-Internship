@@ -22,6 +22,7 @@ const contrast = (a, b) => {
 test.each([
   ['ink', 'paper'], ['ink', 'wash'], ['muted', 'paper'], ['muted', 'wash'], ['brand', 'paper'], ['paper', 'brand'],
   ['brand-deep', 'paper'], ['brand-deep', 'wash'], ['paper', 'ink'], ['confirmed', 'paper'], ['danger', 'paper'], ['danger', 'danger-soft'],
+  ['ink', 'peach'], ['muted', 'peach'], ['brand-deep', 'peach'], ['ink', 'stone'], ['brand-deep', 'stone'],
 ])('%s on %s is readable (4.5:1)', (text, background) => {
   expect(contrast(token(text), token(background))).toBeGreaterThanOrEqual(4.5);
 });

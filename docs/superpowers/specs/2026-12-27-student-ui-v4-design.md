@@ -1,0 +1,49 @@
+# Student UI v4: papers on the desk
+
+**Date:** 2026-12-27 · **Branch:** `student-ui-v4` · **Status:** approved 2026-12-27 (mockup version 3)
+
+## Goal
+
+Make the pages after sign-in as creative as the sign-in page, and still professional. The sign-in page doesn't change.
+
+Tried and rejected by the user: a home page that changes with a job the student picks (nobody should have to choose, and
+it had too many colours), and an all-white version (too plain).
+
+## What this replaces in design v3
+
+| v3 | v4 |
+|---|---|
+| Home: number, progress bar, list of steps, history | Home: number and four papers. A finished paper shows its date; the separate history is gone |
+| Company letters in six colours | One picture per business type |
+| Company page: ratings first, reviews second | Reviews first, ratings beside them (below them on phones) |
+| Favourites as rows | Favourites as picture cards |
+
+Everything else in v3 still applies: API rules, privacy of reviews and favourites, forward-only progress, reduced motion.
+
+## Look
+
+- Orange, ink and peach only. New tokens: `peach` `#fbe0d0` (pictures, company header, liked), `stone` `#f1ebe7` (disliked).
+- Richness comes from flat drawings, not from more colours.
+
+## Pages
+
+- **Home:** full orange area. Four papers stand in it: resume, portfolio, application envelope, intern ID card. Each belongs
+  to its own step, because Portfolio can be done before Resume. Not done: a dashed outline, sitting low. Available next:
+  a little higher. Done: the real paper, slid up, with its date. The first name is on the resume and the ID card.
+  Below: up to 3 favourites as cards, and the 4 newest companies.
+- **Company page (students and advisors):** peach header with the picture of the business type, then the numbers, then one story per
+  senior. Liked and disliked sit side by side at the same size. Short answers are set large; long ones fold as before.
+  Links to each senior's story when there are several. Answers without a letter or digit ("-") are left out.
+- **Company list (students and advisors):** picture, name, positions seniors had, rating, heart.
+- **Favourites:** picture cards.
+- **Profile (students):** their ID card. It says STUDENT, and INTERN after the internship is confirmed.
+
+## Pictures
+
+One per business type in `001_schema.sql`, found by name, with a briefcase for any type added later. A test reads the migration and
+fails when a type has no picture.
+
+## API
+
+`GET /api/companies` and `GET /api/me/favorites` add `positions`: the distinct positions from **visible** reviews, oldest review first.
+Hidden reviews never count, for advisors too. No database change.
