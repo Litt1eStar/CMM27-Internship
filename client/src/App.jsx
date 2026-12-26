@@ -3,8 +3,9 @@ import { Navigate, Route, Routes } from 'react-router';
 import { useAuth } from './lib/auth';
 import { FavoritesProvider } from './lib/useFavorites';
 import AppFrame from './components/AppFrame';
+import LoadBoundary from './components/LoadBoundary';
 import { ToastProvider } from './components/Toast';
-import { LoginPage, OfflinePage, Splash } from './pages/GatePages';
+import { LoadFailedPage, LoginPage, OfflinePage, Splash } from './pages/GatePages';
 import LinkStudentPage from './pages/LinkStudentPage';
 import ProfilePage from './pages/ProfilePage';
 import StudentHomePage from './pages/student/StudentHomePage';
@@ -13,8 +14,9 @@ import CompanyPage from './pages/companies/CompanyPage';
 import FavoritesPage from './pages/companies/FavoritesPage';
 
 // Students never download the advisor pages.
-const AdvisorHomePage = lazy(() => import('./pages/advisor/AdvisorHomePage'));
-const StudentDetailPage = lazy(() => import('./pages/advisor/StudentDetailPage'));
+const advisorPages = () => import('./pages/advisor');
+const AdvisorHomePage = lazy(async () => ({ default: (await advisorPages()).AdvisorHomePage }));
+const StudentDetailPage = lazy(async () => ({ default: (await advisorPages()).StudentDetailPage }));
 
 export default function App() {
   const { state, profile } = useAuth();
@@ -38,5 +40,5 @@ export default function App() {
       </Route>
     </Routes>
   );
-  return <ToastProvider>{advisor ? <Suspense fallback={<Splash />}>{routes}</Suspense> : <FavoritesProvider>{routes}</FavoritesProvider>}</ToastProvider>;
+  return <LoadBoundary fallback={<LoadFailedPage />}><ToastProvider>{advisor ? <Suspense fallback={<Splash />}>{routes}</Suspense> : <FavoritesProvider>{routes}</FavoritesProvider>}</ToastProvider></LoadBoundary>;
 }

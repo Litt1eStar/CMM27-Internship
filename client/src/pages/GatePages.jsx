@@ -76,6 +76,15 @@ export function OfflinePage() {
   );
 }
 
+/** Part of the site couldn't be downloaded: no connection, or a new version replaced the files. */
+export function LoadFailedPage() {
+  return (
+    <Gate title="โหลดหน้านี้ไม่ได้" lead="คุณยังอยู่ในระบบ ตรวจสอบอินเทอร์เน็ตแล้วโหลดหน้าใหม่อีกครั้ง">
+      <button type="button" onClick={() => window.location.reload()} className="btn btn-white min-h-14 text-lg">โหลดหน้าใหม่</button>
+    </Gate>
+  );
+}
+
 export function Splash() {
   return (
     <div role="status" aria-label="กำลังโหลด" className="flex min-h-dvh flex-col items-center justify-center gap-5">
