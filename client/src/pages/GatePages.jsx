@@ -3,21 +3,21 @@ import { ErrorNote } from '../components/ui';
 import { useAuth } from '../lib/auth';
 import { SIGN_OUT_FAILED } from '../lib/errors';
 import { STUDENT_EMAIL_DOMAIN, signInWithGoogle } from '../lib/supabase';
+import GatePreview from './GatePreview';
 
-/** Orange panel with the page's title; white panel with one form. */
+/** Pages before the site itself: title, text and one form on orange, beside a preview of the site. */
 export function Gate({ title, lead, children }) {
   return (
-    <div className="flex min-h-dvh flex-col md:grid md:grid-cols-[1.25fr_1fr]">
-      <div className="flex flex-1 flex-col bg-brand px-6 pt-[calc(env(safe-area-inset-top)+28px)] pb-10 text-white md:px-14 md:py-12">
+    <div className="on-brand flex min-h-dvh flex-col overflow-hidden bg-brand text-white lg:grid lg:grid-cols-[1fr_1.08fr]">
+      <main className="flex flex-col px-6 pt-[calc(env(safe-area-inset-top)+26px)] pb-9 md:px-14 lg:py-12 lg:pr-12 lg:pl-[6vw]">
         <div className="text-lg font-semibold">CMM Internship</div>
-        <div className="mt-auto pt-16">
-          <h1 className="max-w-[12em] text-[42px] leading-[1.15] font-semibold text-balance md:text-[64px]">{title}</h1>
-          <p className="mt-4 max-w-[34em] text-lg text-pretty">{lead}</p>
+        <div className="enter my-auto flex w-full max-w-xl flex-col items-start gap-4 pt-11 lg:pt-0">
+          <h1 className="text-[42px] leading-[1.15] font-semibold text-balance lg:text-[clamp(48px,5.4vw,84px)]">{title}</h1>
+          <p className="max-w-[32em] text-lg text-pretty lg:text-xl">{lead}</p>
+          <div className="mt-2 flex w-full max-w-md flex-col gap-4">{children}</div>
         </div>
-      </div>
-      <main className="flex flex-col justify-center px-6 pt-8 pb-[calc(env(safe-area-inset-bottom)+28px)] md:px-14">
-        <div className="mx-auto flex w-full max-w-md flex-col gap-4">{children}</div>
       </main>
+      <div className="relative ml-6 min-h-[230px] flex-1 md:ml-14 lg:mt-[9vh] lg:ml-0"><GatePreview /></div>
     </div>
   );
 }
@@ -38,7 +38,7 @@ export function LoginPage() {
   }
 
   return (
-    <Gate title="ฝึกงานปีนี้ เริ่มที่นี่" lead="ติดตามการเตรียมตัวฝึกงาน และดูข้อมูลบริษัทจากรุ่นพี่และเพื่อนในรุ่น">
+    <Gate title="ฝึกงานปีนี้ เริ่มที่นี่" lead="ติดตามการเตรียมตัวฝึกงาน และดูรีวิวบริษัทจากรุ่นพี่ที่เคยฝึกจริง">
       {failed && <ErrorNote>เปิดหน้าเข้าสู่ระบบของ Google ไม่ได้ ลองใหม่อีกครั้ง</ErrorNote>}
       {error && !failed && (
         <ErrorNote>
@@ -46,7 +46,7 @@ export function LoginPage() {
           {error.code === 'DOMAIN_NOT_ALLOWED' && error.email && <div className="text-sm">คุณใช้ {error.email}</div>}
         </ErrorNote>
       )}
-      <button type="button" onClick={signIn} disabled={busy} className="btn btn-main min-h-14 text-lg">
+      <button type="button" onClick={signIn} disabled={busy} className="btn btn-white min-h-14 text-lg">
         {busy ? 'กำลังเปิด Google' : 'เข้าสู่ระบบด้วย Google'}
       </button>
       <p className="hint">นักศึกษาใช้อีเมล @{STUDENT_EMAIL_DOMAIN}</p>
@@ -67,7 +67,7 @@ export function OfflinePage() {
   return (
     <Gate title="เชื่อมต่อไม่ได้" lead="คุณยังอยู่ในระบบ ไม่ต้องเข้าสู่ระบบใหม่ ตรวจสอบอินเทอร์เน็ตแล้วลองอีกครั้ง">
       {stuck && <ErrorNote>{SIGN_OUT_FAILED}</ErrorNote>}
-      <button type="button" onClick={retry} disabled={busy} className="btn btn-main min-h-14 text-lg">{busy ? 'กำลังเชื่อมต่อ' : 'ลองใหม่'}</button>
+      <button type="button" onClick={retry} disabled={busy} className="btn btn-white min-h-14 text-lg">{busy ? 'กำลังเชื่อมต่อ' : 'ลองใหม่'}</button>
       <button type="button" onClick={async () => setStuck(await signOut())} className="link min-h-11 self-start">ใช้บัญชีอื่น</button>
     </Gate>
   );

@@ -32,7 +32,7 @@ export default function LinkStudentPage() {
       <form onSubmit={submit} className="flex flex-col gap-4">
         <StudentIdField id="sid" value={studentId} invalid={Boolean(error)} onChange={(v) => { setStudentId(v); setError(null); }} />
         {error && <ErrorNote>{error}</ErrorNote>}
-        <button type="submit" className="btn btn-main min-h-14 text-lg" disabled={studentId.length !== 11 || busy}>
+        <button type="submit" className="btn btn-white min-h-14 text-lg" disabled={studentId.length !== 11 || busy}>
           {busy ? 'กำลังตรวจสอบ' : 'ยืนยัน'}
         </button>
       </form>

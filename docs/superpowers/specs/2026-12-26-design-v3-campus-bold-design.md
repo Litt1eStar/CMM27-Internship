@@ -209,3 +209,19 @@ All work stays on `design-v3`; only `main` deploys. Each step below needs the us
 
 SQLite and replacing Google sign-in, review forms, application tracking, announcements and advisor
 export.
+
+## Amendment (2026-12-26): login layout and movement
+
+Chosen by the user from a moving mockup after reviewing the first build. Where this differs from the text
+above, this section wins.
+
+- **Login, link-ID and "can't connect" pages:** title, text and form in one group on orange, beside (below
+  on phones) a preview of the site with made-up companies. The preview plays once and is decoration only.
+- **Movement happens when something happens, never in a loop.** The step number rolls, its bar fills and the
+  step's tick draws; 4/4 opens with one burst of confetti; a tapped heart pops; buttons press down.
+- **Lists slide in only the first time they open in a visit** (`lib/useEntrance.js`), so going back is instant.
+  Rating bars and the class bar grow the same way.
+- **A company's name and initial move** between the list and its page (`lib/companyMove.js`).
+- **Company initials** use six fixed colours, chosen from the name (`companyMark()` in `lib/companies.js`).
+- **Empty pages** for favourites and no search results have a line drawing.
+- All of it is off when the device asks for reduced motion.

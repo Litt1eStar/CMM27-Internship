@@ -1,5 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { expect, test } from 'vitest';
+import { MARK_COLORS } from './companies';
 
 // Reads the real tokens, so changing a colour in index.css re-checks readability.
 const css = readFileSync(new URL('../index.css', import.meta.url), 'utf8');
@@ -22,4 +23,8 @@ test.each([
   ['brand-deep', 'paper'], ['brand-deep', 'wash'], ['paper', 'ink'], ['confirmed', 'paper'], ['danger', 'paper'], ['danger', 'danger-soft'],
 ])('%s on %s is readable (4.5:1)', (text, background) => {
   expect(contrast(token(text), token(background))).toBeGreaterThanOrEqual(4.5);
+});
+
+test.each(MARK_COLORS)('white initial on %s is readable', (color) => {
+  expect(contrast('#ffffff', color)).toBeGreaterThanOrEqual(4.5);
 });

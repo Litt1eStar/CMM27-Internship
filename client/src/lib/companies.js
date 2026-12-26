@@ -58,3 +58,16 @@ export function toUrl(input) {
 }
 
 export const displayUrl = (url) => url.replace(/^https?:\/\//i, '').replace(/\/$/, '');
+
+// White initials are readable on all of these (lib/contrast.test.js).
+export const MARK_COLORS = ['#a83409', '#2f5d8a', '#1f7a55', '#7a4b8f', '#8a5a00', '#3f5560'];
+
+/** Initial and colour for a company. The same name always gets the same colour. */
+export function companyMark(name) {
+  const short = name.trim().replace(/^(บริษัท|บจก\.?|บมจ\.?|หจก\.?)\s*/, '') || name;
+  // First letter or digit that can stand alone: Thai front vowels (เ แ โ ใ ไ) can't.
+  const initial = short.match(/[A-Za-z0-9ก-ฮ]/)?.[0].toUpperCase() ?? '?';
+  let hash = 0;
+  for (const ch of name) hash = (hash * 31 + ch.codePointAt(0)) >>> 0;
+  return { initial, color: MARK_COLORS[hash % MARK_COLORS.length] };
+}

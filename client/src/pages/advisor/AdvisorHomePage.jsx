@@ -8,19 +8,21 @@ import { api } from '../../lib/api';
 import { EMPTY_ROSTER, rosterFilterCount, rosterFromUrl, rosterQuery, rosterSearch } from '../../lib/roster';
 import { STATUS, STATUS_ORDER, isReady } from '../../lib/status';
 import { useData } from '../../lib/useData';
+import { useEntrance } from '../../lib/useEntrance';
 import AddStudentSheet from './AddStudentSheet';
 import RosterFilterSheet from './RosterFilterSheet';
 
 /** One bar for the whole class. Each count below it filters the list. */
 function StatusBar({ metrics: m, selected, onPick }) {
+  const enter = useEntrance('metrics');
   return (
     <section aria-label="สถานะของนักศึกษาในรุ่น">
       <div aria-hidden="true" className="flex h-12 gap-0.5 overflow-hidden rounded md:h-16">
-        {STATUS_ORDER.filter((k) => m.by_status[k] > 0).map((k) => (
-          <div key={k} className="min-w-1.5" style={{ flex: m.by_status[k], background: STATUS[k].color }} />
+        {STATUS_ORDER.filter((k) => m.by_status[k] > 0).map((k, i) => (
+          <div key={k} className={`min-w-1.5 ${enter && 'grow-x'}`} style={{ flex: m.by_status[k], background: STATUS[k].color, '--i': i * 2 }} />
         ))}
       </div>
-      <div className="mt-3 grid gap-x-3 md:grid-cols-5">
+      <div className={`${enter} mt-3 grid gap-x-3 md:grid-cols-5`}>
         {STATUS_ORDER.map((k) => (
           <button key={k} type="button" aria-pressed={selected === k} onClick={() => onPick(selected === k ? 'ALL' : k)}
             className={`flex min-h-11 items-center justify-between gap-1 rounded border-b-[3px] px-2 py-1 text-left md:flex-col-reverse md:items-start md:justify-end ${selected === k ? 'border-ink bg-wash font-medium' : 'border-transparent hover:bg-wash'}`}>
@@ -48,10 +50,11 @@ const Doc = ({ name, done }) => (
 // Rows are grids at every width, because Safari can't place the row link inside a real table row.
 // The roles keep it a table for screen readers.
 function Roster({ rows }) {
+  const enter = useEntrance('roster');
   return (
     <table role="table" className="roster">
       <thead role="rowgroup"><tr role="row"><th role="columnheader">รหัสนักศึกษา</th><th role="columnheader">ชื่อ</th><th role="columnheader">สถานะ</th><th role="columnheader">Resume</th><th role="columnheader">Portfolio</th></tr></thead>
-      <tbody role="rowgroup">
+      <tbody role="rowgroup" className={enter}>
         {rows.map((r) => (
           <tr key={r.id} role="row" className="row">
             <td role="cell" className="text-muted tabular-nums max-md:order-2 max-md:text-sm">{r.student_id}{!r.is_linked && <span className="md:block md:text-sm"><span className="md:hidden">, </span>ยังไม่เข้าระบบ</span>}</td>

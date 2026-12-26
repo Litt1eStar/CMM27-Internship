@@ -1,14 +1,18 @@
 import { useState } from 'react';
+import CompanyMark from '../../components/CompanyMark';
 import { CheckIcon } from '../../components/Icons';
 import PageLink from '../../components/PageLink';
+import { RollingSteps, StepsBar } from '../../components/Progress';
 import { useToast } from '../../components/Toast';
 import { ErrorNote, SkeletonRows, Timeline } from '../../components/ui';
 import { api } from '../../lib/api';
 import { newest } from '../../lib/companies';
+import { companyMove } from '../../lib/companyMove';
 import { formatThaiDate } from '../../lib/format';
 import { ACTIONS, headline, nextActions, stepsDone, stepsFor } from '../../lib/status';
 import { eventTime, eventView } from '../../lib/timeline';
 import { useData } from '../../lib/useData';
+import { reducedMotion, useEntrance } from '../../lib/useEntrance';
 import ActionSheet from './ActionSheet';
 import ConfirmedScreen from './ConfirmedScreen';
 
@@ -23,7 +27,7 @@ function Banner({ progress, onAction }) {
         {progress && (
           <>
             <div className="mt-auto flex flex-col gap-x-10 gap-y-5 md:flex-row md:items-end">
-              <div className="num text-[112px] md:text-[176px]" aria-label={`ทำแล้ว ${done} จาก 4 ขั้นตอน`}>{done}/4</div>
+              <RollingSteps done={done} role="img" aria-label={`ทำแล้ว ${done} จาก 4 ขั้นตอน`} className="text-[112px] md:text-[176px]" />
               <div className="flex-1">
                 <p className="text-[28px] leading-tight font-semibold text-balance md:text-[36px]">{title}</p>
                 <p className="mt-1 text-lg">{sub}</p>
@@ -34,13 +38,21 @@ function Banner({ progress, onAction }) {
                 ))}
               </div>
             </div>
-            <div aria-hidden="true" className="grid grid-cols-4 gap-1.5">
-              {[0, 1, 2, 3].map((i) => <span key={i} className={`h-2 rounded-sm transition-colors duration-500 ${i < done ? 'bg-white' : 'bg-white/30'}`} />)}
-            </div>
+            <StepsBar done={done} track="bg-white/30" fill="bg-white" />
           </>
         )}
       </div>
     </section>
+  );
+}
+
+/** Number of the step, or a tick that draws itself when the step has just been finished. */
+function StepMark({ done, n }) {
+  const [before] = useState(done);
+  return (
+    <span className={`flex size-9 flex-none items-center justify-center rounded-full border font-semibold transition-colors duration-300 ${done ? 'border-brand bg-brand text-white' : 'border-edge text-muted'} ${done && !before ? 'pop tick' : ''}`}>
+      {done ? <CheckIcon size={18} /> : n}
+    </span>
   );
 }
 
@@ -51,9 +63,7 @@ function Steps({ progress, events }) {
       <ol className="rows border-y border-line">
         {stepsFor(progress).map((s, i) => (
           <li key={s.key} className="flex items-center gap-4 py-4">
-            <span className={`flex size-9 flex-none items-center justify-center rounded-full font-semibold ${s.done ? 'bg-brand text-white' : 'border border-edge text-muted'}`}>
-              {s.done ? <CheckIcon size={18} /> : i + 1}
-            </span>
+            <StepMark done={s.done} n={i + 1} />
             <div className="flex-1">
               <div className="font-medium">{s.label}{s.done && <span className="sr-only"> เสร็จแล้ว</span>}</div>
               {!s.done && s.hint && <div className="hint">{s.hint}</div>}
@@ -67,7 +77,21 @@ function Steps({ progress, events }) {
   );
 }
 
+function NewCompany({ company: c }) {
+  const move = companyMove(c);
+  return (
+    <li className="row flex items-center gap-4 py-3">
+      <CompanyMark name={c.name} data-move="mark" style={move.mark} />
+      <div className="min-w-0 leading-snug">
+        <PageLink to={`/companies/${c.id}`} onGo={move.open} className="row-link font-medium"><span data-move="name" className="inline-block" style={move.name}>{c.name}</span></PageLink>
+        <div className="hint">{c.business_type}</div>
+      </div>
+    </li>
+  );
+}
+
 function NewCompanies() {
+  const enter = useEntrance('home');
   const { data, error, reload } = useData('companies?', () => api.companies());
   return (
     <section>
@@ -79,13 +103,8 @@ function NewCompanies() {
       {!data && !error && <SkeletonRows count={5} />}
       {data?.length === 0 && <p className="text-muted">ยังไม่มีบริษัทในทำเนียบ</p>}
       {data?.length > 0 && (
-        <ul className="rows border-y border-line">
-          {newest(data, 5).map((c) => (
-            <li key={c.id} className="row py-3">
-              <PageLink to={`/companies/${c.id}`} className="row-link font-medium">{c.name}</PageLink>
-              <div className="hint">{c.business_type}</div>
-            </li>
-          ))}
+        <ul className={`rows ${enter} border-y border-line`}>
+          {newest(data, 5).map((c) => <NewCompany key={c.id} company={c} />)}
         </ul>
       )}
     </section>
@@ -102,9 +121,10 @@ export default function StudentHomePage() {
 
   async function onDone(done) {
     setAction(null);
-    if (done === 'CONFIRM') setConfirmed(true);
-    else toast(ACTIONS[done].toast);
+    if (done !== 'CONFIRM') toast(ACTIONS[done].toast);
     await reload();
+    // Let the number roll to 4 before the celebration covers it.
+    if (done === 'CONFIRM') setTimeout(() => setConfirmed(true), reducedMotion() ? 0 : 900);
   }
 
   const ready = progress.data && timeline.data;

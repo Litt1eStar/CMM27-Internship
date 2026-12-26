@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { useParams } from 'react-router';
+import CompanyMark from '../../components/CompanyMark';
 import { EditIcon, ExternalIcon } from '../../components/Icons';
 import { BackLink } from '../../components/PageLink';
 import { useToast } from '../../components/Toast';
@@ -10,6 +11,7 @@ import { MODE_LABEL, SOURCE_LABEL, displayUrl } from '../../lib/companies';
 import { errorText } from '../../lib/errors';
 import { summarize, workHours } from '../../lib/reviews';
 import { useData } from '../../lib/useData';
+import { useEntrance } from '../../lib/useEntrance';
 import CompanyFormSheet from './CompanyFormSheet';
 import { FavoriteButton } from './CompanyRow';
 
@@ -45,18 +47,19 @@ const Listed = ({ title, items }) =>
     </section>
   );
 
-function Details({ s }) {
+function Details({ s, id }) {
+  const enter = useEntrance(`ratings:${id}`);
   return (
     <div className="flex flex-col gap-6">
       <section>
         <h2 className="h-section mb-3">คะแนนแต่ละด้าน</h2>
         <dl className="flex flex-col gap-3">
-          {s.ratings.map((r) => (
+          {s.ratings.map((r, i) => (
             <div key={r.key} className="grid grid-cols-[1fr_auto] gap-x-3">
               <dt>{r.label}</dt>
               <dd className="font-semibold tabular-nums">{r.value.toFixed(1)}</dd>
               <div aria-hidden="true" className="col-span-2 mt-1 h-1.5 rounded-sm bg-line">
-                <div className="h-full rounded-sm bg-brand" style={{ width: `${(r.value / 5) * 100}%` }} />
+                <div className={`h-full rounded-sm bg-brand ${enter && 'grow-x'}`} style={{ width: `${(r.value / 5) * 100}%`, '--i': i }} />
               </div>
             </div>
           ))}
@@ -133,9 +136,10 @@ export default function CompanyPage() {
       {!c && !company.error && <SkeletonRows />}
       {c && (
         <>
-          <div className="flex flex-col gap-4 pt-2 pb-6 md:flex-row md:items-end">
+          <div className="flex flex-col gap-4 pt-2 pb-6 md:flex-row md:items-start md:gap-6">
+            <CompanyMark large name={c.name} style={{ viewTransitionName: 'company-mark' }} />
             <div className="min-w-0 flex-1">
-              <h1 className="text-[30px] leading-tight font-semibold break-words text-balance md:text-[42px]">{c.name}</h1>
+              <h1 style={{ viewTransitionName: 'company-name' }} className="w-fit text-[30px] leading-tight font-semibold break-words text-balance md:text-[42px]">{c.name}</h1>
               <p className="mt-1 text-muted">{c.business_type}, {MODE_LABEL[c.work_mode]}, {SOURCE_LABEL[c.source_type]}</p>
               {c.url && (
                 <a href={c.url} target="_blank" rel="noopener noreferrer" className="link mt-1 inline-flex min-h-11 max-w-full items-center gap-1">
@@ -143,7 +147,7 @@ export default function CompanyPage() {
                 </a>
               )}
             </div>
-            <div className="flex flex-wrap gap-3">
+            <div className="flex flex-wrap gap-3 md:self-end">
               {(advisor || c.created_by === profile.id) && <button type="button" className="btn btn-line" onClick={() => setEditing(true)}><EditIcon />แก้ไข</button>}
               <FavoriteButton company={c} wide />
             </div>
@@ -167,7 +171,7 @@ export default function CompanyPage() {
           )}
           {reviews.data?.length > 0 && (
             <div className="grid items-start gap-x-16 gap-y-10 pt-8 md:grid-cols-[1fr_1.7fr]">
-              {summary ? <Details s={summary} /> : <p className="text-muted">รีวิวทั้งหมดของบริษัทนี้ถูกซ่อนอยู่</p>}
+              {summary ? <Details s={summary} id={id} /> : <p className="text-muted">รีวิวทั้งหมดของบริษัทนี้ถูกซ่อนอยู่</p>}
               <section>
                 <h2 className="h-section mb-3">ประสบการณ์ของรุ่นพี่</h2>
                 <div className="rows">{reviews.data.map((r) => <Review key={r.id} review={r} onToggleHidden={advisor ? toggleHidden : undefined} />)}</div>

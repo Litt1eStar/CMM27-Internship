@@ -6,6 +6,9 @@ import { errorText } from './errors';
 const cache = new Map();
 export const clearData = () => cache.clear();
 
+/** Shows `data` at once when `key` is opened next. It is still refreshed. */
+export const primeData = (key, data) => cache.set(key, data);
+
 /**
  * Loads `{ data }` for a key. `keep` shows the previous key's data until the new one arrives,
  * which suits lists being filtered but not pages about one thing.

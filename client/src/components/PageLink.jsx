@@ -1,13 +1,14 @@
 import { Link, useLocation, useNavigate } from 'react-router';
 import { navigateWithTransition } from '../lib/transitions';
 
-/** A normal link whose plain clicks animate the page change. */
-export default function PageLink({ to, order, ...props }) {
+/** A normal link whose plain clicks animate the page change. onGo runs just before. */
+export default function PageLink({ to, order, onGo, ...props }) {
   const navigate = useNavigate();
   const { pathname } = useLocation();
   function go(e) {
     if (e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
     e.preventDefault();
+    onGo?.(e);
     if (to !== pathname) navigateWithTransition(navigate, to, { from: pathname, order });
   }
   return <Link to={to} onClick={go} {...props} />;
