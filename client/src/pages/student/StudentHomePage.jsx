@@ -111,7 +111,7 @@ function NewCompanies() {
       </div>
       {error && !data && <ErrorNote onRetry={reload}>{error}</ErrorNote>}
       {!data && !error && <SkeletonCompanies count={5} short />}
-      {data?.length === 0 && <p className="text-muted">ยังไม่มีบริษัทในทำเนียบ</p>}
+      {data?.length === 0 && <p className="text-muted">ยังไม่มีบริษัทในฐานข้อมูล</p>}
       {data?.length > 0 && (
         <MovingList ids={newest(data, 5).map((c) => c.id)} className={`rows ${enter} border-y border-line`}>
           {newest(data, 5).map((c) => <NewCompany key={c.id} company={c} />)}
