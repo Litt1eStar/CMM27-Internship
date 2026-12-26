@@ -17,7 +17,7 @@ export default function PageLink({ to, order, onGo, ...props }) {
 
 /**
  * Back to where the user came from, or to `to` when this was the first page opened. It stays at the top of
- * the screen while a long page scrolls, and gets a dark background there. Its container has to be as tall as the page.
+ * the screen while a long page scrolls, on the right and with a dark background. Its container has to be as tall as the page.
  */
 export function BackLink({ to }) {
   const navigate = useNavigate();

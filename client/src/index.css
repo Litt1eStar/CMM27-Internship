@@ -243,11 +243,12 @@
   .page-fade {
     animation: page-fade 0.2s ease-out;
   }
-  /* Back button (components/PageLink.jsx). The words never move: only the dark shape behind them grows in. */
+  /* Back button (components/PageLink.jsx). When it sticks, it glides to the right edge and a dark shape grows in behind it. */
   .back-bar {
     position: sticky;
     top: calc(env(safe-area-inset-top) + 10px);
     z-index: 20;
+    container-type: inline-size;
     pointer-events: none;
   }
   .back {
@@ -261,7 +262,7 @@
     color: var(--color-brand-deep);
     font-weight: 500;
     pointer-events: auto;
-    transition: color 0.25s, transform 0.15s ease-out;
+    transition: color 0.25s, translate 0.45s cubic-bezier(0.3, 0.8, 0.2, 1), transform 0.15s ease-out;
   }
   .back::before {
     position: absolute;
@@ -276,6 +277,7 @@
   }
   .back.floating {
     color: var(--color-paper);
+    translate: calc(100cqw - 100%) 0;
     view-transition-name: float-back;
   }
   .back.floating::before {

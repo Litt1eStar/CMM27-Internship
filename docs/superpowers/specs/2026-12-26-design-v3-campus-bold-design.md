@@ -269,4 +269,4 @@ sign-in page and its movement rule; the link-ID and "can't connect" pages stay p
   the left when going back. The first page opened rises gently; the browser's own back button only gets a light
   fade. Taps still work while a page arrives. All of it is off with reduced motion.
 - On company and student pages, the "กลับ" button stays at the top of the screen while the page scrolls. It is one
-  button that never moves sideways or disappears; a dark shape grows in behind it once it floats.
+  button: once it sticks, it glides to the top right and a dark shape grows in behind it.
