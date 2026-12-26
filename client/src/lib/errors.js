@@ -18,4 +18,6 @@ const MESSAGES = {
   NETWORK: 'เชื่อมต่อเซิร์ฟเวอร์ไม่ได้ ลองใหม่อีกครั้ง',
 };
 
+export const SIGN_OUT_FAILED = 'ออกจากระบบไม่ได้ ตรวจสอบอินเทอร์เน็ตแล้วลองใหม่อีกครั้ง';
+
 export const errorText = (err) => MESSAGES[err?.code] || 'เกิดข้อผิดพลาด ลองใหม่อีกครั้ง';

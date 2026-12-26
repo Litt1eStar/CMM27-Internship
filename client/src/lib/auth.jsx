@@ -62,7 +62,8 @@ export function AuthProvider({ children }) {
     return () => sub.subscription.unsubscribe();
   }, [loadMe, refresh]);
 
-  const signOut = useCallback(() => supabase.auth.signOut(), []);
+  // Offline with an expired token, Supabase can't sign out: true means it failed and the user should be told.
+  const signOut = useCallback(async () => Boolean((await supabase.auth.signOut()).error), []);
 
   return (
     <AuthContext.Provider value={{ state, me, profile: me?.profile, error, refresh, signOut }}>

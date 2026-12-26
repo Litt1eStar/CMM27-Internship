@@ -64,7 +64,7 @@ export default function CompanyFormSheet({ company, types, onClose, onSaved }) {
       </>}>
       <div className="flex flex-col gap-5">
         <Field label="ชื่อบริษัท" error={nameError}>
-          <input className="field" required maxLength={200} value={form.name} aria-invalid={Boolean(nameError) || undefined}
+          <input data-autofocus className="field" required maxLength={200} value={form.name} aria-invalid={Boolean(nameError) || undefined}
             onChange={(e) => { setNameError(null); set('name')(e); }} />
         </Field>
         <Field label="ประเภทธุรกิจ">

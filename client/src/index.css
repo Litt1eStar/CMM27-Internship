@@ -236,9 +236,13 @@
   }
 
   /* Student table: real columns on wide screens, stacked rows on phones. */
-  .roster {
-    width: 100%;
-    border-collapse: collapse;
+  .roster,
+  .roster thead,
+  .roster tbody {
+    display: block;
+  }
+  .roster tr {
+    display: grid;
   }
   .roster td,
   .roster th {
@@ -274,14 +278,19 @@
       transform: none;
       transition: opacity 0.18s;
     }
+    .roster tr {
+      grid-template-columns: 1fr 1.5fr 1.4fr 0.6fr 0.6fr;
+      align-items: center;
+      column-gap: 16px;
+    }
     .roster th {
-      padding: 8px 12px 8px 0;
+      padding-block: 8px;
       font-size: 14px;
       font-weight: 400;
       color: var(--color-muted);
     }
     .roster td {
-      padding: 12px 12px 12px 0;
+      padding-block: 12px;
     }
   }
 }
@@ -298,14 +307,14 @@
       overflow: hidden;
       clip-path: inset(50%);
     }
-    .roster,
-    .roster tbody {
-      display: block;
-    }
     .roster tbody tr {
-      display: grid;
+      grid-template-columns: auto 1fr;
       padding-block: 12px;
-      gap: 2px;
+      gap: 2px 16px;
+    }
+    /* Both documents share the last line. */
+    .roster td:nth-child(-n + 3) {
+      grid-column: 1 / -1;
     }
   }
 }

@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { ErrorNote } from '../components/ui';
 import { useAuth } from '../lib/auth';
+import { SIGN_OUT_FAILED } from '../lib/errors';
 import { STUDENT_EMAIL_DOMAIN, signInWithGoogle } from '../lib/supabase';
 
 /** Orange panel with the page's title; white panel with one form. */
@@ -57,6 +58,7 @@ export function LoginPage() {
 export function OfflinePage() {
   const { refresh, signOut } = useAuth();
   const [busy, setBusy] = useState(false);
+  const [stuck, setStuck] = useState(false);
   async function retry() {
     setBusy(true);
     await refresh();
@@ -64,8 +66,9 @@ export function OfflinePage() {
   }
   return (
     <Gate title="เชื่อมต่อไม่ได้" lead="คุณยังอยู่ในระบบ ไม่ต้องเข้าสู่ระบบใหม่ ตรวจสอบอินเทอร์เน็ตแล้วลองอีกครั้ง">
+      {stuck && <ErrorNote>{SIGN_OUT_FAILED}</ErrorNote>}
       <button type="button" onClick={retry} disabled={busy} className="btn btn-main min-h-14 text-lg">{busy ? 'กำลังเชื่อมต่อ' : 'ลองใหม่'}</button>
-      <button type="button" onClick={signOut} className="link min-h-11 self-start">ใช้บัญชีอื่น</button>
+      <button type="button" onClick={async () => setStuck(await signOut())} className="link min-h-11 self-start">ใช้บัญชีอื่น</button>
     </Gate>
   );
 }

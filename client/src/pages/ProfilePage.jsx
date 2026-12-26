@@ -1,7 +1,9 @@
 import { LogoutIcon } from '../components/Icons';
+import { useToast } from '../components/Toast';
 import { PageHead, Status } from '../components/ui';
 import { api } from '../lib/api';
 import { useAuth } from '../lib/auth';
+import { SIGN_OUT_FAILED } from '../lib/errors';
 import { formatThaiDate } from '../lib/format';
 import { useData } from '../lib/useData';
 
@@ -20,6 +22,7 @@ function StudentStatus({ profile }) {
 
 export default function ProfilePage() {
   const { me, profile, signOut } = useAuth();
+  const toast = useToast();
   const advisor = profile.role === 'ADVISOR';
   return (
     <div className="wrap">
@@ -30,7 +33,7 @@ export default function ProfilePage() {
         {!advisor && <Row label="สถานะปัจจุบัน"><StudentStatus profile={profile} /></Row>}
         {!advisor && <Row label="เข้าร่วมเมื่อ">{formatThaiDate(profile.created_at)}</Row>}
       </dl>
-      <button type="button" onClick={signOut} className="btn btn-line mt-6 text-danger"><LogoutIcon />ออกจากระบบ</button>
+      <button type="button" onClick={async () => (await signOut()) && toast(SIGN_OUT_FAILED, { error: true })} className="btn btn-line mt-6 text-danger"><LogoutIcon />ออกจากระบบ</button>
       <p className="hint mt-10">CMM Internship Tracker เวอร์ชัน {__APP_VERSION__}</p>
     </div>
   );

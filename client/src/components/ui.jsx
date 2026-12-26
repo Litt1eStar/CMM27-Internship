@@ -42,7 +42,7 @@ export function PageHead({ number, title, sub, children }) {
 export const SearchField = ({ label, value, onChange }) => (
   <label className="relative block min-w-0 flex-1">
     <span className="pointer-events-none absolute inset-y-0 left-3.5 flex items-center text-muted"><SearchIcon /></span>
-    <input type="search" className="field pl-11" aria-label={label} placeholder={label} value={value} onChange={(e) => onChange(e.target.value)} />
+    <input type="search" maxLength={100} className="field pl-11" aria-label={label} placeholder={label} value={value} onChange={(e) => onChange(e.target.value)} />
   </label>
 );
 

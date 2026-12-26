@@ -3,7 +3,7 @@ import StudentIdField from '../components/StudentIdField';
 import { ErrorNote } from '../components/ui';
 import { api } from '../lib/api';
 import { useAuth } from '../lib/auth';
-import { errorText } from '../lib/errors';
+import { SIGN_OUT_FAILED, errorText } from '../lib/errors';
 import { Gate } from './GatePages';
 
 /** First sign-in: the student types their ID once to connect their Google account. */
@@ -36,7 +36,7 @@ export default function LinkStudentPage() {
           {busy ? 'กำลังตรวจสอบ' : 'ยืนยัน'}
         </button>
       </form>
-      <button type="button" onClick={signOut} className="link min-h-11 self-start">ใช้บัญชีอื่น</button>
+      <button type="button" onClick={async () => (await signOut()) && setError(SIGN_OUT_FAILED)} className="link min-h-11 self-start">ใช้บัญชีอื่น</button>
     </Gate>
   );
 }

@@ -2,7 +2,7 @@ import { formatThaiDateTime } from './format';
 import { STATUS } from './status';
 
 export const EVENT_TITLE = {
-  INITIALIZED: 'เข้าสู่ระบบติดตาม',
+  INITIALIZED: 'เริ่มติดตามสถานะ',
   RESUME_COMPLETED: 'ทำ Resume เสร็จ',
   PORTFOLIO_COMPLETED: 'ทำ Portfolio เสร็จ',
   APPLICATIONS_SUBMITTED: 'ยื่นสมัครแล้ว',

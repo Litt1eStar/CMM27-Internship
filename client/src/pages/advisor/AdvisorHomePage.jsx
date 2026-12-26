@@ -45,18 +45,20 @@ const Doc = ({ name, done }) => (
   <span className={done ? '' : 'text-muted'}><span className="md:hidden">{name} </span>{done ? 'ทำแล้ว' : 'ยังไม่ทำ'}</span>
 );
 
+// Rows are grids at every width, because Safari can't place the row link inside a real table row.
+// The roles keep it a table for screen readers.
 function Roster({ rows }) {
   return (
-    <table className="roster">
-      <thead><tr><th>รหัสนักศึกษา</th><th>ชื่อ</th><th>สถานะ</th><th>Resume</th><th>Portfolio</th></tr></thead>
-      <tbody>
+    <table role="table" className="roster">
+      <thead role="rowgroup"><tr role="row"><th role="columnheader">รหัสนักศึกษา</th><th role="columnheader">ชื่อ</th><th role="columnheader">สถานะ</th><th role="columnheader">Resume</th><th role="columnheader">Portfolio</th></tr></thead>
+      <tbody role="rowgroup">
         {rows.map((r) => (
-          <tr key={r.id} className="row">
-            <td className="text-muted tabular-nums max-md:order-2 max-md:text-sm">{r.student_id}{!r.is_linked && <span className="md:block md:text-sm"><span className="md:hidden">, </span>ยังไม่เข้าระบบ</span>}</td>
-            <td className="max-md:order-1"><PageLink to={`/students/${r.id}`} className="row-link text-[17px] font-medium">{r.full_name || 'ไม่มีชื่อ'}</PageLink></td>
-            <td className="max-md:order-3"><Status value={r.current_status} />{isReady(r) && <div className="text-sm text-brand-deep">ครบแต่ยังไม่ยื่น</div>}</td>
-            <td className="max-md:order-4 max-md:text-sm"><Doc name="Resume" done={r.is_resume_ready} /></td>
-            <td className="max-md:order-5 max-md:text-sm"><Doc name="Portfolio" done={r.is_portfolio_ready} /></td>
+          <tr key={r.id} role="row" className="row">
+            <td role="cell" className="text-muted tabular-nums max-md:order-2 max-md:text-sm">{r.student_id}{!r.is_linked && <span className="md:block md:text-sm"><span className="md:hidden">, </span>ยังไม่เข้าระบบ</span>}</td>
+            <td role="cell" className="max-md:order-1"><PageLink to={`/students/${r.id}`} className="row-link text-[17px] font-medium">{r.full_name || 'ไม่มีชื่อ'}</PageLink></td>
+            <td role="cell" className="max-md:order-3"><Status value={r.current_status} />{isReady(r) && <div className="text-sm text-brand-deep">ครบแต่ยังไม่ยื่น</div>}</td>
+            <td role="cell" className="max-md:order-4 max-md:text-sm"><Doc name="Resume" done={r.is_resume_ready} /></td>
+            <td role="cell" className="max-md:order-5 max-md:text-sm"><Doc name="Portfolio" done={r.is_portfolio_ready} /></td>
           </tr>
         ))}
       </tbody>
