@@ -233,33 +233,33 @@
   /* The orange desk on the student's home page: four papers standing in it. */
   .desk {
     display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: 24px 18px;
-    margin-top: 28px;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 14px;
+    height: 140px; /* the edge of the orange cuts the papers */
+    margin-top: 22px;
   }
   .desk-step {
-    height: 212px;
-    overflow: hidden;
-    border-bottom: 5px solid var(--color-ink);
+    min-width: 0;
   }
   .desk-rise {
-    transform: translateY(44px);
+    transform: translateY(22px);
     transition: transform 0.7s cubic-bezier(0.2, 0.9, 0.3, 1);
   }
   .next .desk-rise {
-    transform: translateY(22px);
+    transform: translateY(10px);
   }
   .done .desk-rise {
     transform: none;
   }
   .desk-note {
-    margin-bottom: 12px;
-    font-size: 14px;
+    min-height: 1.4em;
+    margin-bottom: 8px;
+    font-size: 13px;
     line-height: 1.4;
   }
   .paper {
     display: block;
-    width: 92%;
+    width: 100%;
     margin-inline: auto;
     overflow: visible;
     font-family: var(--font-sans);
@@ -297,9 +297,11 @@
   /* Company page header: peach from edge to edge, up to and behind the back button. */
   .company-head {
     position: relative;
-    display: flex;
-    flex-direction: column;
-    padding-block: 10px 22px;
+    display: grid;
+    grid-template-columns: 1fr clamp(92px, 32vw, 128px);
+    align-items: center;
+    gap: 18px 12px;
+    padding-block: 6px 20px;
   }
   .company-head::before {
     position: absolute;
@@ -309,8 +311,7 @@
     content: '';
   }
   .company-head .picture {
-    width: 260px;
-    margin: 4px -12px -4px auto;
+    margin-right: -8px;
   }
   .company-head .type-picture {
     width: 100%;
@@ -614,16 +615,9 @@
       gap: 32px 20px;
     }
     .desk {
-      grid-template-columns: repeat(4, 1fr);
       gap: 32px;
       height: 236px;
       margin-top: 40px;
-    }
-    /* Here the edge of the orange cuts the papers. */
-    .desk-step {
-      height: auto;
-      overflow: visible;
-      border: 0;
     }
     .desk-rise {
       transform: translateY(88px);
@@ -633,9 +627,7 @@
     }
     .desk-note {
       margin-bottom: 18px;
-    }
-    .paper {
-      width: 100%;
+      font-size: 14px;
     }
     .id-card {
       margin-inline: 0;
@@ -645,14 +637,18 @@
       width: 70%;
     }
     .company-head {
+      display: flex;
       min-height: 320px;
+      flex-direction: column;
+      align-items: stretch;
       justify-content: center;
+      gap: 0;
       padding-block: 8px 40px;
     }
     .company-head .picture {
       position: absolute;
       right: 0;
-      bottom: -14px;
+      bottom: 0;
       width: min(440px, 40%);
       margin: 0;
     }

@@ -19,6 +19,16 @@ import { CompanyCard } from '../companies/CompanyRow';
 import ActionSheet from './ActionSheet';
 import ConfirmedScreen from './ConfirmedScreen';
 
+// Phones show all four papers in one row, so the words above them are short.
+const SHORT = { resume: 'Resume', portfolio: 'Portfolio', submit: 'ยื่นสมัคร', confirm: 'ยืนยัน' };
+
+function StepNote({ step: s, date }) {
+  if (!s.done) return <><span className="max-md:sr-only">{s.hint ?? 'ทำต่อได้เลย'}</span>{!s.hint && <span aria-hidden="true" className="md:hidden">ทำต่อ</span>}</>;
+  if (!date) return null;
+  const [day, month, year] = formatThaiDate(date).split(' ');
+  return <>{day} {month}<span className="max-md:sr-only"> {year}</span></>;
+}
+
 /** One step as a paper on the desk: an outline sitting low until it is done, then the real thing slides up. */
 function Step({ step: s, date, name }) {
   const [before] = useState(s.done); // only a step finished just now drops in
@@ -26,8 +36,8 @@ function Step({ step: s, date, name }) {
   return (
     <li className={`desk-step ${place} ${s.done && !before ? 'just-done' : ''}`}>
       <div className="desk-rise">
-        <div className="text-[17px] leading-snug font-semibold">{s.label}{s.done && <span className="sr-only"> เสร็จแล้ว</span>}</div>
-        <div className="desk-note">{s.done ? date && formatThaiDate(date) : (s.hint ?? 'ทำต่อได้เลย')}</div>
+        <div className="text-[15px] leading-snug font-semibold whitespace-nowrap md:text-[17px]"><span className="max-md:hidden">{s.label}</span><span className="md:hidden">{SHORT[s.key]}</span>{s.done && <span className="sr-only"> เสร็จแล้ว</span>}</div>
+        <div className="desk-note"><StepNote step={s} date={date} /></div>
         <Paper step={s.key} done={s.done} name={name} />
       </div>
     </li>
@@ -47,8 +57,8 @@ function Desk({ progress, events, loading, saving, onAction }) {
             <h1 className="sr-only">ความคืบหน้าของฉัน</h1>
             {loading ? (
               <Loading className="[&_.skeleton]:bg-white/25">
-                <div className="flex flex-col gap-5 md:flex-row md:items-end md:gap-11">
-                  <div className="skeleton h-[104px] w-44 md:h-[180px] md:w-72" />
+                <div className="flex items-center gap-5 md:items-end md:gap-11">
+                  <div className="skeleton h-[72px] w-28 md:h-[180px] md:w-72" />
                   <div className="flex-1"><div className="skeleton h-9 w-3/5" /><div className="skeleton mt-3 h-5 w-4/5 max-w-md" /></div>
                 </div>
                 <div className="desk">{[0, 1, 2, 3].map((i) => <div key={i} className="desk-step"><div className="skeleton h-5 w-24" /><div className="skeleton mt-6 h-full" /></div>)}</div>
@@ -58,16 +68,16 @@ function Desk({ progress, events, loading, saving, onAction }) {
         )}
         {progress && (
           <>
-            <div className="flex flex-col gap-x-11 gap-y-4 md:flex-row md:items-end">
-              <RollingSteps done={done} role="img" aria-label={`ทำแล้ว ${done} จาก 4 ขั้นตอน`} className="text-[104px] md:text-[150px] lg:text-[190px]" />
-              <div className="flex-1 md:pb-3">
-                {name && <p className="text-lg">สวัสดี {name}</p>}
-                <h1 className="text-[29px] leading-tight font-semibold text-balance lg:text-[42px]">{title}</h1>
-                <p className="mt-1 text-lg">{sub}</p>
+            <div className="grid grid-cols-[auto_1fr] items-center gap-x-5 gap-y-4 md:grid-cols-[auto_1fr_auto] md:items-end md:gap-x-11">
+              <RollingSteps done={done} role="img" aria-label={`ทำแล้ว ${done} จาก 4 ขั้นตอน`} className="text-[72px] md:text-[150px] lg:text-[190px]" />
+              <div className="min-w-0 md:pb-3">
+                {name && <p className="md:text-lg">สวัสดี {name}</p>}
+                <h1 className="text-[22px] leading-tight font-semibold text-balance md:text-[29px] lg:text-[42px]">{title}</h1>
+                <p className="mt-0.5 text-[15px] leading-snug text-balance md:mt-1 md:text-lg">{sub}</p>
               </div>
-              <div className="flex flex-col gap-2.5 md:pb-3">
+              <div className="flex flex-wrap gap-2.5 empty:hidden max-md:col-span-2 md:flex-col md:pb-3">
                 {nextActions(progress).map((a) => (
-                  <button key={a} type="button" disabled={saving} className="btn btn-white min-h-14 text-lg whitespace-nowrap" onClick={() => onAction(a)}>{ACTIONS[a].button}</button>
+                  <button key={a} type="button" disabled={saving} className="btn btn-white flex-1 whitespace-nowrap max-md:px-2 md:min-h-14 md:flex-none md:text-lg" onClick={() => onAction(a)}>{ACTIONS[a].button}</button>
                 ))}
               </div>
             </div>
