@@ -21,9 +21,9 @@ export default function DirectoryPage() {
   const filters = filtersFromUrl(params);
   const [search, setSearch] = useState(filters.q);
   const [sheet, setSheet] = useState(null); // 'filter' | 'add'
-  const enter = useEntrance('directory');
   const types = useData('types', api.businessTypes);
   const { data, error, reload } = useData(`companies?${toSearch(filters)}`, () => api.companies(directoryQuery(filters)), { keep: true });
+  const enter = useEntrance('directory', Boolean(data));
 
   const apply = (f) => setParams(toSearch(f), { replace: true });
   const change = (patch) => apply({ ...filters, ...patch });

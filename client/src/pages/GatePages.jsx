@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { Fragment, useState } from 'react';
 import { ErrorNote } from '../components/ui';
 import { useAuth } from '../lib/auth';
 import { SIGN_OUT_FAILED } from '../lib/errors';
@@ -12,7 +12,10 @@ export function Gate({ title, lead, children }) {
       <main className="flex flex-col px-6 pt-[calc(env(safe-area-inset-top)+26px)] pb-9 md:px-14 lg:py-12 lg:pr-12 lg:pl-[6vw]">
         <div className="text-lg font-semibold">CMM Internship</div>
         <div className="enter my-auto flex w-full max-w-xl flex-col items-start gap-4 pt-11 lg:pt-0">
-          <h1 className="text-[42px] leading-[1.15] font-semibold text-balance lg:text-[clamp(48px,5.4vw,84px)]">{title}</h1>
+          <h1 className="text-[42px] leading-[1.15] font-semibold text-balance lg:text-[clamp(48px,5.4vw,84px)]">
+            {/* Browsers may break Thai inside a phrase ("ปี|นี้"), so each phrase stays in one piece. */}
+            {title.split(' ').map((phrase, i) => <Fragment key={phrase}>{i > 0 && ' '}<span className="inline-block">{phrase}</span></Fragment>)}
+          </h1>
           <p className="max-w-[32em] text-lg text-pretty lg:text-xl">{lead}</p>
           <div className="mt-2 flex w-full max-w-md flex-col gap-4">{children}</div>
         </div>

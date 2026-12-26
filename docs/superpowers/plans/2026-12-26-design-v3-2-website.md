@@ -34,9 +34,13 @@ of repeating the code.
 
 ## Release steps (each needs the user's approval)
 
-1. The user reviews the pages with made-up data.
+1. The user reviews the pages. 🟨 First review 2026-12-26: asked for a new sign-in layout and more movement
+   (built, see the spec's amendment).
 2. Run `supabase/migrations/003_reviews_and_favorites.sql`, then `supabase/tests/rules.sql`, in the Supabase SQL Editor.
+   ✅ 2026-12-26, run from a script; row counts unchanged and rules passed.
 3. Confirm that seniors are happy to share their answers, check line 76 of `company.csv`, then run
    `npm run import:reviews -- ../company.csv --commit`.
+   ✅ 2026-12-26: 86 imported with `--skip=76`; line 76 added separately with the end time 18:00, confirmed by
+   the user (87 reviews, 73 companies). The user confirmed that seniors agreed to share.
 4. Merge `design-v3` to `main` and push. This deploys to https://cmm27.cmm.works.
 5. Check the live site: sign in as a student and an advisor, open a company, save a favourite.

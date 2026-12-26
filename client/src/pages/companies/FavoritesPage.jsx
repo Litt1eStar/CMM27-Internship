@@ -8,9 +8,9 @@ import CompanyRow from './CompanyRow';
 
 export default function FavoritesPage() {
   const { ids, load } = useFavorites();
-  const enter = useEntrance('favorites');
   // Removed companies stay in the list until the page is left, so a wrong tap can be undone.
   const { data, error, reload } = useData('favorites', load);
+  const enter = useEntrance('favorites', Boolean(data));
   return (
     <div className="wrap">
       <PageHead number={ids?.size ?? ' '} title="รายการโปรด" sub="เฉพาะคุณเท่านั้นที่เห็นรายการนี้ในเว็บ" />

@@ -14,6 +14,13 @@ const COMPANIES = [
   ['Test Broadcast', 'ผลิตรายการโทรทัศน์', '3.8', 1],
   ['Mock Media Co.', 'สื่อและโฆษณา', '4.0', 1],
   ['Demo Advertising', 'งานการตลาด', '4.2', 4],
+  ['Prototype House', 'งานออกแบบ', '4.4', 2],
+  ['ทดลอง โปรดักชัน', 'สื่อและโฆษณา', '3.9', 3],
+  ['Placeholder Labs', 'ซอฟต์แวร์และไอที', '4.8', 2],
+  ['Sandbox Animation', 'เกมและแอนิเมชัน', '4.1', 1],
+  ['Draft Publishing', 'สื่อและโฆษณา', '4.3', 2],
+  ['สมมติ สตูดิโอ', 'งานออกแบบ', '4.7', 3],
+  ['Trial Events', 'งานการตลาด', '3.6', 1],
 ];
 const [title, sub] = headline({ current_status: 'PORTFOLIO_DONE', is_resume_ready: true, is_portfolio_ready: true });
 

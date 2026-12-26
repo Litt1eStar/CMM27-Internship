@@ -16,7 +16,7 @@ import { reducedMotion, useEntrance } from '../../lib/useEntrance';
 import ActionSheet from './ActionSheet';
 import ConfirmedScreen from './ConfirmedScreen';
 
-function Banner({ progress, onAction }) {
+function Banner({ progress, saving, onAction }) {
   const done = progress ? stepsDone(progress) : 0;
   const [title, sub] = progress ? headline(progress) : ['', ''];
   const name = (progress?.full_name || '').trim().split(/\s+/)[0];
@@ -34,7 +34,7 @@ function Banner({ progress, onAction }) {
               </div>
               <div className="flex flex-wrap gap-3">
                 {nextActions(progress).map((a) => (
-                  <button key={a} type="button" className="btn btn-white min-h-14 flex-1 text-lg whitespace-nowrap" onClick={() => onAction(a)}>{ACTIONS[a].button}</button>
+                  <button key={a} type="button" disabled={saving} className="btn btn-white min-h-14 flex-1 text-lg whitespace-nowrap" onClick={() => onAction(a)}>{ACTIONS[a].button}</button>
                 ))}
               </div>
             </div>
@@ -91,8 +91,8 @@ function NewCompany({ company: c }) {
 }
 
 function NewCompanies() {
-  const enter = useEntrance('home');
   const { data, error, reload } = useData('companies?', () => api.companies());
+  const enter = useEntrance('home', Boolean(data));
   return (
     <section>
       <div className="mb-2 flex items-baseline justify-between">
@@ -115,14 +115,17 @@ export default function StudentHomePage() {
   const progress = useData('progress', api.myProgress);
   const timeline = useData('timeline', api.myTimeline);
   const [action, setAction] = useState(null);
+  const [saving, setSaving] = useState(false); // a step is recorded but the page still shows the old one
   const [confirmed, setConfirmed] = useState(false);
   const toast = useToast();
   const reload = () => Promise.all([progress.reload(), timeline.reload()]);
 
   async function onDone(done) {
     setAction(null);
+    setSaving(true);
     if (done !== 'CONFIRM') toast(ACTIONS[done].toast);
     await reload();
+    setSaving(false);
     // Let the number roll to 4 before the celebration covers it.
     if (done === 'CONFIRM') setTimeout(() => setConfirmed(true), reducedMotion() ? 0 : 900);
   }
@@ -132,7 +135,7 @@ export default function StudentHomePage() {
   const events = timeline.data ?? [];
   return (
     <>
-      <Banner progress={progress.data} onAction={setAction} />
+      <Banner progress={progress.data} onAction={setAction} saving={saving} />
       <div className="wrap pt-8 md:pt-12">
         {error && <div className="mb-8"><ErrorNote onRetry={reload}>{error}</ErrorNote></div>}
         <div className="grid items-start gap-x-16 gap-y-10 md:grid-cols-[1.25fr_1fr]">
