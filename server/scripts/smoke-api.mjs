@@ -82,8 +82,8 @@ const tOut = await tokenFor(EMAIL.outsider);
 
 // Auth + linking
 await check('advisor auto-links', tAdv, 'GET', '/api/auth/me', null, 200, (j) => j.profile?.role === 'ADVISOR' || 'not advisor');
-await check('advisor adds student', tAdv, 'POST', '/api/advisor/students', { student_id: SID, full_name: 'Smoke Student' }, 201);
-await check('advisor adds outsider-email student', tAdv, 'POST', '/api/advisor/students', { student_id: SID_OUT, email: EMAIL.outsider }, 201);
+await check('advisor adds student', tAdv, 'POST', '/api/advisor/students', { student_id: SID, full_name: 'สโมก สตูเดนท์' }, 201);
+await check('advisor adds outsider-email student', tAdv, 'POST', '/api/advisor/students', { student_id: SID_OUT, full_name: 'สโมก เอาท์ไซเดอร์', email: EMAIL.outsider }, 201);
 await check('outsider rejected', tOut, 'GET', '/api/auth/me', null, 403, code('DOMAIN_NOT_ALLOWED'));
 {
   const { data } = await admin.from('users').select('auth_user_id').eq('student_id', SID_OUT).single();
@@ -120,15 +120,16 @@ await check('submit', tStu, 'POST', '/api/me/actions', { action: 'SUBMIT' }, 200
 await check('confirm', tStu, 'POST', '/api/me/actions', { action: 'CONFIRM' }, 200,
   (j) => j.data?.current_status === 'INTERNSHIP_CONFIRMED' || j.data?.current_status);
 await check('timeline has 5 events', tStu, 'GET', '/api/me/timeline', null, 200, len(5));
-await check('creator deletes company', tStu, 'DELETE', `/api/companies/${co?.data?.id}`, null, 204);
-await check('other student cannot delete', tStu2, 'DELETE', `/api/companies/${co2?.data?.id}`, null, 409, code('NEEDS_LINK'));
+await check('companies cannot be deleted', tStu, 'DELETE', `/api/companies/${co?.data?.id}`, null, 404, code('NOT_FOUND'));
+await check('save a favourite', tStu, 'PUT', `/api/me/favorites/${co2?.data?.id}`, null, 204);
+await check('favourites list', tStu, 'GET', '/api/me/favorites', null, 200, len(1));
 
 // Advisor
 await check('student cannot see metrics', tStu, 'GET', '/api/advisor/metrics', null, 403);
 await check('metrics', tAdv, 'GET', '/api/advisor/metrics', null, 200,
   (j) => (j.data?.total === 2 && j.data?.by_status?.INTERNSHIP_CONFIRMED === 1) || JSON.stringify(j.data));
 await check('roster filters', tAdv, 'GET', '/api/advisor/students?status=INTERNSHIP_CONFIRMED&resume=true', null, 200, len(1));
-const roster = await call(tAdv, 'GET', '/api/advisor/students?q=Smoke');
+const roster = await call(tAdv, 'GET', '/api/advisor/students?q=' + SID);
 const rowId = roster.json?.data?.[0]?.id;
 await check('detail + timeline', tAdv, 'GET', `/api/advisor/students/${rowId}`, null, 200,
   (j) => (j.data?.timeline?.length === 5 && Boolean(j.data?.student?.created_at)) || 'missing timeline or created_at');

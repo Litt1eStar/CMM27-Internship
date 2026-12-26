@@ -38,7 +38,7 @@ cmm-internship/
 ### 1. Supabase project
 
 1. Create a project at [supabase.com](https://supabase.com).
-2. Open **SQL Editor** and run each file in `supabase/migrations/` in order (`001_schema.sql`, then `002_confirm_without_company.sql`).
+2. Open **SQL Editor** and run each file in `supabase/migrations/` in order (`001_schema.sql`, `002_confirm_without_company.sql`, then `003_reviews_and_favorites.sql`).
 3. Register each advisor with the email they will sign in with:
    ```sql
    insert into public.users (role, full_name, email)
@@ -105,11 +105,23 @@ Other behaviour:
 - Each imported student's timeline notes "นำเข้าจากแบบฟอร์ม".
 - If the form also collected a name or `@mail.kmutt.ac.th` email column, the importer uses it. A student with a known email is linked automatically on first sign-in.
 
+### 6. Import senior reviews
+
+```bash
+cd server
+npm run import:reviews -- ../company.csv            # dry run: prints a report, writes nothing
+npm run import:reviews -- ../company.csv --commit   # writes to Supabase
+```
+
+Every response becomes one anonymous review. Student IDs are never read, and running it again adds only new responses.
+
 ### First sign-in for students
 
 1. A student signs in with Google.
 2. They enter their student ID once to link their account to their roster record.
-3. If someone links the wrong ID, an advisor can open the student and click **ยกเลิกการผูก**. Progress and history are kept.
+3. The email must sound like the Thai name on that ID's record. If it doesn't, linking is blocked and the
+   developer resolves it with `supabase/admin/set_student_email.sql`.
+4. If someone links the wrong ID, an advisor can open the student and click **ยกเลิกการผูก**. Progress and history are kept.
 
 By default, only students already in the roster can link. Advisors can add missing students from the dashboard. To let students create their own record instead, set `ALLOW_SELF_REGISTER=true`, and optionally `STUDENT_ID_PREFIX`, in `server/.env`.
 
@@ -129,11 +141,13 @@ All `/api` routes need `Authorization: Bearer <supabase access token>`. Errors a
 | Method | Path | Who | Description |
 |---|---|---|---|
 | GET | `/api/business-types` | all | The 12 JobDB business types |
-| GET | `/api/companies?q=&types=1,2&mode=ONSITE\|ONLINE\|HYBRID\|ALL&source=SENIOR\|CLASSMATE\|ALL` | all | Search and filter the directory |
-| GET | `/api/companies/:id` | all | One company |
+| GET | `/api/companies?q=&types=1,2&mode=ONSITE\|ONLINE\|HYBRID\|ALL&source=SENIOR\|CLASSMATE\|ALL&paid=true&recommended=true` | all linked | Search and filter the directory |
+| GET | `/api/companies/:id` | all linked | One company |
+| GET | `/api/companies/:id/reviews` | all linked | Senior reviews. Advisors also get hidden ones, marked `is_hidden` |
 | POST | `/api/companies` | student | Add a company (`name, business_type_id, work_mode, source_type, url?, note?`) |
 | PATCH | `/api/companies/:id` | creator or advisor | Edit a company |
-| DELETE | `/api/companies/:id` | creator or advisor | Delete a company. |
+
+Companies can't be deleted through the API. The developer deletes them directly in the database.
 
 ### Student progress
 | Method | Path | Description |
@@ -141,6 +155,8 @@ All `/api` routes need `Authorization: Bearer <supabase access token>`. Errors a
 | GET | `/api/me/progress` | Flags and status |
 | POST | `/api/me/actions` | `{ action: COMPLETE_RESUME \| COMPLETE_PORTFOLIO \| SUBMIT \| CONFIRM }` |
 | GET | `/api/me/timeline` | Your audit log |
+| GET | `/api/me/favorites` | Your saved companies, newest first |
+| PUT / DELETE | `/api/me/favorites/:companyId` | Save or remove a company |
 
 `POST /api/me/actions` can return these errors:
 
@@ -157,8 +173,9 @@ All `/api` routes need `Authorization: Bearer <supabase access token>`. Errors a
 | GET | `/api/advisor/metrics` | Funnel counts per status, plus resume/portfolio totals and ready-to-apply |
 | GET | `/api/advisor/students?q=&status=&resume=&portfolio=` | Roster |
 | GET | `/api/advisor/students/:id` | One student plus their full timeline |
-| POST | `/api/advisor/students` | Add a student `{ student_id, full_name? }` |
+| POST | `/api/advisor/students` | Add a student `{ student_id, full_name }` |
 | POST | `/api/advisor/students/:id/unlink` | Detach a wrongly linked Google account |
+| PATCH | `/api/advisor/reviews/:id` | `{ is_hidden }`: hide a senior review from students, or show it again |
 
 ---
 

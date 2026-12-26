@@ -31,8 +31,9 @@ the plan along with the work.
 Deployment target: `https://cmm27.cmm.works` on the shared CMM droplet, following
 `DEPLOYMENT_GUIDE.md` (project slug `cmm27`, images under the user's personal GitHub account).
 
-Client UI follows the design v2 spec, `docs/superpowers/specs/2026-10-05-design-v2-design.md`, built in
-phases (`docs/superpowers/plans/2026-10-05-design-v2-phase*.md`). The Claude Design bundle in
+The current work is design v3 on branch `design-v3`: `docs/superpowers/specs/2026-12-26-design-v3-campus-bold-design.md`,
+with plans `docs/superpowers/plans/2026-12-26-design-v3-*.md`. It replaces design v2
+(`docs/superpowers/specs/2026-10-05-design-v2-design.md`). The Claude Design bundle in
 `docs/design/cmm-internship-tracker-mobile/` and `docs/superpowers/plans/2026-10-05-client-design-migration.md`
 are the record of v1. Ask before changing a decision in the spec.
 
@@ -43,7 +44,9 @@ The live database has real students, so never create test students for screensho
 
 ```bash
 cd server && npm run dev        # API on http://localhost:4000 (needs server/.env)
-cd server && npm test           # node:test unit tests
+cd server && npm test           # unit tests and API permission tests (no network)
+cd server && npm run test:sql   # migrations + rules.sql in a throwaway local Postgres; run before touching Supabase
+cd server && npm run import:reviews -- ../company.csv [--commit]   # dry run unless --commit
 cd server && npm run import -- ../responses.csv [--commit]   # dry run unless --commit
 cd server && npm run smoke      # end-to-end API check; WRITES test data: ask first
 cd client && npm run dev        # http://localhost:5173
@@ -61,6 +64,9 @@ cd client && npm run build
 - **The browser never touches data directly.** The client uses Supabase only for Google sign-in; all
   data goes through the Express API. Never add RLS policies or grants for `anon`/`authenticated`.
 - The service-role/secret key is server-only. Never put it in `client/` or any `VITE_*` variable.
+- Companies can't be deleted in the app by anyone, advisors included. Never add a delete route back.
+- Reviews are anonymous: never store, print or return a reviewer's student ID. Favourites are private to the
+  student: never add a way for anyone else to read them.
 - Student rows can't be deleted (the immutable log references them). Test data created before go-live
   is cleared once with `supabase/admin/reset_test_data.sql`. After real students sign in, never create
   test students, and never run that script.

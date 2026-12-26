@@ -41,7 +41,7 @@ until plan 2, so **don't merge to `main` after plan 1 alone**.
 | 6 | Reviews, filters, no deletion | ✅ |
 | 7 | Favourites | ✅ |
 | 8 | Survey import | ✅ |
-| 9 | Smoke script and docs | ⬜ |
+| 9 | Smoke script and docs | ✅ |
 
 ---
 
@@ -1660,7 +1660,7 @@ Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>"
 **Files:**
 - Modify: `server/scripts/smoke-api.mjs`, `README.md`, `CLAUDE.md`
 
-- [ ] **Step 1: Update the smoke script**
+- [x] **Step 1: Update the smoke script**
 
 It refuses to run while real students exist, so don't run it now. This keeps it correct for a future empty database.
 
@@ -1702,7 +1702,7 @@ Apply to `server/scripts/smoke-api.mjs`:
    (j) => (j.data?.timeline?.length === 5 && Boolean(j.data?.student?.created_at)) || 'missing timeline or created_at');
 ```
 
-- [ ] **Step 2: Update the docs**
+- [x] **Step 2: Update the docs**
 
 Apply to `README.md`:
 
@@ -1822,7 +1822,7 @@ Apply to `CLAUDE.md`:
    test students, and never run that script.
 ```
 
-- [ ] **Step 3: Final check**
+- [x] **Step 3: Final check**
 
 ```bash
 cd server && npm test & (cd server && npm run test:sql) & wait
@@ -1830,7 +1830,7 @@ cd server && npm test & (cd server && npm run test:sql) & wait
 
 Expected: 51 tests pass and four `ok` lines.
 
-- [ ] **Step 4: Commit**
+- [x] **Step 4: Commit**
 
 ```bash
 git add server/scripts/smoke-api.mjs README.md CLAUDE.md
