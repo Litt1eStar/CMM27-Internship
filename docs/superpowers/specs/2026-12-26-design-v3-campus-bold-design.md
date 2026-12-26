@@ -262,3 +262,10 @@ sign-in page and its movement rule; the link-ID and "can't connect" pages stay p
   still. With reduced motion the finished pictures are shown and nothing plays.
 - Drawings are left out when the screen has no room. The scenes load after the page is usable, and signed-in people
   don't download them.
+
+## Amendment (2026-12-26): entering pages, and a floating back button
+
+- The old page fades out quickly and the new one glides in over 0.38 seconds: from the right when going deeper, from
+  the left when going back. The first page opened rises gently; the browser's own back button only gets a light
+  fade. Taps still work while a page arrives. All of it is off with reduced motion.
+- On company and student pages, a floating "กลับ" button appears once the one at the top is out of sight.

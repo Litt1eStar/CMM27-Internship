@@ -2,6 +2,7 @@
 // works in data mode (and is deprecated); this app uses <BrowserRouter>, so we drive
 // document.startViewTransition here. Browsers without it just navigate.
 let pending = null;
+let current = null;
 
 const depth = (path) => path.split('/').filter(Boolean).length;
 
@@ -32,8 +33,10 @@ export function navigateWithTransition(navigate, to, { from = window.location.pa
         setTimeout(resolve, 500); // never leave the page frozen if the route doesn't commit
       })
   );
+  current = transition;
   transition.finished.finally(() => {
-    delete root.dataset.nav;
+    // A quick second tap ends this one early; the direction then belongs to the next.
+    if (current === transition) delete root.dataset.nav;
   });
 }
 

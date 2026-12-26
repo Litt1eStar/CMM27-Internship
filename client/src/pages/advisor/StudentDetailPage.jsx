@@ -51,7 +51,7 @@ export default function StudentDetailPage() {
   const s = data?.student;
 
   return (
-    <div className="wrap pt-4 md:pt-8">
+    <div className="wrap pt-4 max-md:pb-14 md:pt-8">
       <BackLink to="/" />
       {error && <ErrorNote onRetry={reload}>{error}</ErrorNote>}
       {!s && !error && <><Loading className="pt-2 pb-8"><div className="skeleton h-10 w-3/5" /><div className="skeleton mt-3 h-4 w-2/5" /></Loading><SkeletonRows count={5} /></>}

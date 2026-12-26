@@ -1,4 +1,4 @@
-import { useLayoutEffect } from 'react';
+import { useLayoutEffect, useState } from 'react';
 import { Outlet, useLocation, useNavigationType } from 'react-router';
 import { routeCommitted } from '../lib/transitions';
 import { BuildingIcon, ChartIcon, HeartIcon, PersonIcon, StepsIcon } from './Icons';
@@ -34,6 +34,24 @@ function useScroll() {
   }, [key, type]);
 }
 
+let opened = false;
+
+/**
+ * Entrance for pages that open without a view transition: the first one, the browser's own back
+ * button (a light fade, because phones already slide on a back swipe), and older browsers.
+ */
+function PageIn({ children }) {
+  const type = useNavigationType();
+  const [look] = useState(() => {
+    if (document.documentElement.dataset.nav) return '';
+    return opened && type === 'POP' ? 'page-fade' : 'page-in';
+  });
+  useLayoutEffect(() => {
+    opened = true;
+  }, []);
+  return <div className={look}>{children}</div>;
+}
+
 /** Navigation around every signed-in page: along the top from 768px, along the bottom below. */
 export default function AppFrame({ advisor }) {
   const { pathname } = useLocation();
@@ -66,7 +84,7 @@ export default function AppFrame({ advisor }) {
         </div>
       </header>
       <main id="main" tabIndex={-1} className="flex-1 pb-[calc(88px+env(safe-area-inset-bottom))] outline-none md:pb-16">
-        <Outlet />
+        <PageIn key={pathname}><Outlet /></PageIn>
       </main>
       <nav aria-label="เมนูหลัก" className="fixed inset-x-0 bottom-0 z-30 grid border-t border-line bg-white pb-[env(safe-area-inset-bottom)] md:hidden"
         style={{ gridTemplateColumns: `repeat(${items.length}, 1fr)`, viewTransitionName: 'bottomnav' }}>
