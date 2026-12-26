@@ -192,3 +192,21 @@ test('only a rejected token counts as signed out', async () => {
   const outage = await call('outage', 'GET', '/api/auth/me');
   assert.deepEqual([outage.status, outage.code], [503, 'AUTH_UNAVAILABLE']);
 });
+
+async function raw(token) {
+  const res = await fetch(`${base}/api/auth/me`, { headers: { Authorization: `Bearer ${token}` } });
+  return { status: res.status, body: await res.json() };
+}
+
+test('the early profile lookup never trusts what a token claims', async () => {
+  const jwt = (sub, sig) => `h.${Buffer.from(JSON.stringify({ sub })).toString('base64url')}.${sig}`;
+  const victim = '11111111-2222-3333-4444-555555555555';
+  const real = '99999999-2222-3333-4444-555555555555';
+  tables.users.find((u) => u.id === 'u1').auth_user_id = victim;
+  tables.users.find((u) => u.id === 'u2').auth_user_id = real;
+  tokens[jwt(real, 'good')] = { id: real, email: tokens.kamonwan.email };
+  tokens[jwt(victim, 'odd')] = { id: real, email: tokens.kamonwan.email };
+  assert.equal((await raw(jwt(real, 'good'))).body.profile.id, 'u2');
+  assert.equal((await raw(jwt(victim, 'odd'))).body.profile.id, 'u2'); // Supabase's answer wins
+  assert.equal((await raw(jwt(victim, 'forged'))).status, 401);
+});

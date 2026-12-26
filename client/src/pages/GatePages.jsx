@@ -5,13 +5,13 @@ import { SIGN_OUT_FAILED } from '../lib/errors';
 import { STUDENT_EMAIL_DOMAIN, signInWithGoogle } from '../lib/supabase';
 import GatePreview from './GatePreview';
 
-/** Pages before the site itself: title, text and one form on orange, beside a preview of the site. */
+/** Pages before the site itself: title, text and one form on orange. Wide screens add a preview of the site. */
 export function Gate({ title, lead, children }) {
   return (
     <div className="on-brand flex min-h-dvh flex-col overflow-hidden bg-brand text-white lg:grid lg:grid-cols-[1fr_1.08fr]">
-      <main className="flex flex-col px-6 pt-[calc(env(safe-area-inset-top)+26px)] pb-9 md:px-14 lg:py-12 lg:pr-12 lg:pl-[6vw]">
-        <div className="text-lg font-semibold">CMM Internship</div>
-        <div className="enter my-auto flex w-full max-w-xl flex-col items-start gap-4 pt-11 lg:pt-0">
+      <main className="flex flex-1 flex-col px-6 pt-[calc(env(safe-area-inset-top)+26px)] pb-9 md:px-14 lg:py-12 lg:pr-12 lg:pl-[6vw]">
+        <div className="text-center text-lg font-semibold lg:text-left">CMM Internship</div>
+        <div className="enter m-auto flex w-full max-w-xl flex-col items-center gap-4 py-8 text-center lg:mx-0 lg:items-start lg:py-0 lg:text-left">
           <h1 className="text-[42px] leading-[1.15] font-semibold text-balance lg:text-[clamp(48px,5.4vw,84px)]">
             {/* Browsers may break Thai inside a phrase ("ปี|นี้"), so each phrase stays in one piece. */}
             {title.split(' ').map((phrase, i) => <Fragment key={phrase}>{i > 0 && ' '}<span className="inline-block">{phrase}</span></Fragment>)}
@@ -20,7 +20,7 @@ export function Gate({ title, lead, children }) {
           <div className="mt-2 flex w-full max-w-md flex-col gap-4">{children}</div>
         </div>
       </main>
-      <div className="relative ml-6 min-h-[230px] flex-1 md:ml-14 lg:mt-[9vh] lg:ml-0"><GatePreview /></div>
+      <div className="relative mt-[9vh] hidden lg:block"><GatePreview /></div>
     </div>
   );
 }
@@ -71,7 +71,7 @@ export function OfflinePage() {
     <Gate title="เชื่อมต่อไม่ได้" lead="คุณยังอยู่ในระบบ ไม่ต้องเข้าสู่ระบบใหม่ ตรวจสอบอินเทอร์เน็ตแล้วลองอีกครั้ง">
       {stuck && <ErrorNote>{SIGN_OUT_FAILED}</ErrorNote>}
       <button type="button" onClick={retry} disabled={busy} className="btn btn-white min-h-14 text-lg">{busy ? 'กำลังเชื่อมต่อ' : 'ลองใหม่'}</button>
-      <button type="button" onClick={async () => setStuck(await signOut())} className="link min-h-11 self-start">ใช้บัญชีอื่น</button>
+      <button type="button" onClick={async () => setStuck(await signOut())} className="link min-h-11 self-center lg:self-start">ใช้บัญชีอื่น</button>
     </Gate>
   );
 }

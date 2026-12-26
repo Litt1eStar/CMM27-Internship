@@ -1,3 +1,4 @@
+import { Suspense, lazy } from 'react';
 import { Navigate, Route, Routes } from 'react-router';
 import { useAuth } from './lib/auth';
 import { FavoritesProvider } from './lib/useFavorites';
@@ -10,8 +11,10 @@ import StudentHomePage from './pages/student/StudentHomePage';
 import DirectoryPage from './pages/companies/DirectoryPage';
 import CompanyPage from './pages/companies/CompanyPage';
 import FavoritesPage from './pages/companies/FavoritesPage';
-import AdvisorHomePage from './pages/advisor/AdvisorHomePage';
-import StudentDetailPage from './pages/advisor/StudentDetailPage';
+
+// Students never download the advisor pages.
+const AdvisorHomePage = lazy(() => import('./pages/advisor/AdvisorHomePage'));
+const StudentDetailPage = lazy(() => import('./pages/advisor/StudentDetailPage'));
 
 export default function App() {
   const { state, profile } = useAuth();
@@ -35,5 +38,5 @@ export default function App() {
       </Route>
     </Routes>
   );
-  return <ToastProvider>{advisor ? routes : <FavoritesProvider>{routes}</FavoritesProvider>}</ToastProvider>;
+  return <ToastProvider>{advisor ? <Suspense fallback={<Splash />}>{routes}</Suspense> : <FavoritesProvider>{routes}</FavoritesProvider>}</ToastProvider>;
 }

@@ -2,6 +2,7 @@ import { createContext, useCallback, useContext, useEffect, useRef, useState } f
 import { supabase } from './supabase';
 import { api } from './api';
 import { errorText } from './errors';
+import { saveProfile, savedProfile } from './savedProfile';
 import { endsSession, isAuthOutage } from './session';
 import { clearData } from './useData';
 
@@ -16,32 +17,48 @@ export function AuthProvider({ children }) {
   const [me, setMe] = useState(null);
   const [error, setError] = useState(null);
   const loadedFor = useRef(null); // auth user whose profile is on screen
+  const checked = useRef(false); // the API has confirmed that profile
+  const started = useRef(false);
 
   const loadMe = useCallback(async ({ session, error: sessionError }) => {
     const reset = (next) => {
       loadedFor.current = null;
+      checked.current = false;
       clearData();
       setMe(null);
       setState(next);
     };
     if (!session) {
       if (isAuthOutage(sessionError)) setState((s) => (s === 'ready' || s === 'needsLink' ? s : 'offline'));
-      else reset('signedOut');
+      else {
+        saveProfile(null);
+        reset('signedOut');
+      }
       return;
+    }
+    const saved = !started.current && savedProfile(session.user.id);
+    started.current = true;
+    if (saved) {
+      loadedFor.current = session.user.id;
+      setMe(saved);
+      setState('ready');
     }
     try {
       const data = await api.me();
       if (loadedFor.current !== session.user.id) clearData();
       loadedFor.current = session.user.id;
+      checked.current = true;
+      saveProfile(session.user.id, data);
       setMe(data);
       setError(null);
       setState(data.needsLink ? 'needsLink' : 'ready');
     } catch (err) {
       if (endsSession(err)) {
         setError({ code: err.code, message: errorText(err), email: session.user?.email ?? null });
+        saveProfile(null);
         await supabase.auth.signOut();
         reset('signedOut');
-      } else if (loadedFor.current !== session.user.id) {
+      } else if (!checked.current || loadedFor.current !== session.user.id) {
         reset('offline');
       }
       // Otherwise this was a background refresh: keep showing the page.

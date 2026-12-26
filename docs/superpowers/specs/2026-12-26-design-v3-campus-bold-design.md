@@ -215,8 +215,8 @@ export.
 Chosen by the user from a moving mockup after reviewing the first build. Where this differs from the text
 above, this section wins.
 
-- **Login, link-ID and "can't connect" pages:** title, text and form in one group on orange, beside (below
-  on phones) a preview of the site with made-up companies. The preview plays once and is decoration only.
+- **Login, link-ID and "can't connect" pages:** title, text and form in one group on orange, beside a
+  preview of the site with made-up companies. Below 1024px there is no preview and the group is centred. The preview plays once and is decoration only.
 - **Movement happens when something happens, never in a loop.** The step number rolls, its bar fills and the
   step's tick draws; 4/4 opens with one burst of confetti; a tapped heart pops; buttons press down.
 - **Lists slide in only the first time they open in a visit** (`lib/useEntrance.js`), so going back is instant.
@@ -225,3 +225,14 @@ above, this section wins.
 - **Company initials** use six fixed colours, chosen from the name (`companyMark()` in `lib/companies.js`).
 - **Empty pages** for favourites and no search results have a line drawing.
 - All of it is off when the device asks for reduced motion.
+
+## Amendment (2026-12-26): speed
+
+- **API:** a token's check with Supabase is remembered for 60 seconds (`server/src/lib/verifiedTokens.js`), and
+  the profile is looked up while a new token is being checked. A revoked session can therefore work for up to a
+  minute longer. Roles and links are still read from the database on every request.
+- **API:** connections to Supabase stay open for two minutes instead of four seconds.
+- **Website:** loads only Supabase's sign-in library; students don't download advisor pages; Kanit is served
+  from our own site; the loading screen is in `index.html`.
+- **Website:** the last profile is kept in the browser until sign-out, so a returning user sees their page while
+  it is checked again. It only decides what to draw.

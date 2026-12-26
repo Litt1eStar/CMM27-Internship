@@ -29,14 +29,14 @@ export default function LinkStudentPage() {
   return (
     <Gate title="ยืนยันรหัสนักศึกษา" lead="กรอกครั้งเดียว เพื่อเชื่อมบัญชีนี้กับข้อมูลของคุณในรุ่น">
       <p>เข้าสู่ระบบด้วย <span className="font-medium break-all">{me?.email}</span></p>
-      <form onSubmit={submit} className="flex flex-col gap-4">
+      <form onSubmit={submit} className="flex flex-col gap-4 text-left">
         <StudentIdField id="sid" value={studentId} invalid={Boolean(error)} onChange={(v) => { setStudentId(v); setError(null); }} />
         {error && <ErrorNote>{error}</ErrorNote>}
         <button type="submit" className="btn btn-white min-h-14 text-lg" disabled={studentId.length !== 11 || busy}>
           {busy ? 'กำลังตรวจสอบ' : 'ยืนยัน'}
         </button>
       </form>
-      <button type="button" onClick={async () => (await signOut()) && setError(SIGN_OUT_FAILED)} className="link min-h-11 self-start">ใช้บัญชีอื่น</button>
+      <button type="button" onClick={async () => (await signOut()) && setError(SIGN_OUT_FAILED)} className="link min-h-11 self-center lg:self-start">ใช้บัญชีอื่น</button>
     </Gate>
   );
 }

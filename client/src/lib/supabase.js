@@ -1,12 +1,21 @@
-import { createClient } from '@supabase/supabase-js';
+import { AuthClient } from '@supabase/auth-js';
 
-// Used only for Google sign-in. Data access goes through the Express API.
-// PKCE returns ?code= instead of a #token hash, so sign-in doesn't fight the router.
-export const supabase = createClient(
-  import.meta.env.VITE_SUPABASE_URL,
-  import.meta.env.VITE_SUPABASE_ANON_KEY,
-  { auth: { flowType: 'pkce' } }
-);
+const url = import.meta.env.VITE_SUPABASE_URL;
+const key = import.meta.env.VITE_SUPABASE_ANON_KEY;
+
+// Same key supabase-js uses, so people who were signed in before stay signed in.
+const storageKey = `sb-${new URL(url).hostname.split('.')[0]}-auth-token`;
+
+// Used only for Google sign-in, so only Supabase's sign-in part is loaded. Data access goes through
+// the Express API. PKCE returns ?code= instead of a #token hash, so sign-in doesn't fight the router.
+export const supabase = {
+  auth: new AuthClient({
+    url: new URL('auth/v1', url.endsWith('/') ? url : `${url}/`).href,
+    headers: { Authorization: `Bearer ${key}`, apikey: key },
+    storageKey,
+    flowType: 'pkce',
+  }),
+};
 
 export const STUDENT_EMAIL_DOMAIN = import.meta.env.VITE_STUDENT_EMAIL_DOMAIN || 'mail.kmutt.ac.th';
 

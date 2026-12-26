@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest';
-import { AuthApiError, AuthRetryableFetchError } from '@supabase/supabase-js';
+import { AuthApiError, AuthRetryableFetchError } from '@supabase/auth-js';
 import { endsSession, isAuthOutage } from './session';
 
 test('only a rejected account or token ends the session', () => {

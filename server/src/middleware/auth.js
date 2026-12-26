@@ -1,9 +1,30 @@
 import { supabase } from '../lib/supabase.js';
 import { HttpError, asyncHandler, unwrap } from '../lib/errors.js';
+import { claimedUserId, createTokenCache } from '../lib/verifiedTokens.js';
 
 const STUDENT_DOMAIN = (process.env.STUDENT_EMAIL_DOMAIN || 'mail.kmutt.ac.th').toLowerCase();
 
 export const isStudentEmail = (email) => email.endsWith(`@${STUDENT_DOMAIN}`);
+
+const verifyToken = createTokenCache(async (token) => {
+  const { data, error } = await supabase.auth.getUser(token);
+  // Only a rejected token means "signed out". An outage or rate limit must not end the session.
+  const rejected = error?.status >= 400 && error.status < 500 && error.status !== 429;
+  if (error && !rejected) {
+    throw new HttpError(503, 'AUTH_UNAVAILABLE', 'Sign-in service is unavailable, try again');
+  }
+  if (error || !data?.user?.email) {
+    throw new HttpError(401, 'UNAUTHENTICATED', 'Invalid or expired session');
+  }
+  return {
+    id: data.user.id,
+    email: data.user.email.toLowerCase(),
+    name: data.user.user_metadata?.full_name || data.user.user_metadata?.name || null,
+  };
+});
+
+const findProfile = async (authUserId) =>
+  unwrap(await supabase.from('users').select('*').eq('auth_user_id', authUserId).maybeSingle());
 
 /**
  * Verifies the Supabase access token (from Google sign-in), checks the email
@@ -18,25 +39,13 @@ export const authenticate = asyncHandler(async (req, _res, next) => {
   const token = header.startsWith('Bearer ') ? header.slice(7) : null;
   if (!token) throw new HttpError(401, 'UNAUTHENTICATED', 'Missing access token');
 
-  const { data, error } = await supabase.auth.getUser(token);
-  // Only a rejected token means "signed out". An outage or rate limit must not end the session.
-  const rejected = error?.status >= 400 && error.status < 500 && error.status !== 429;
-  if (error && !rejected) {
-    throw new HttpError(503, 'AUTH_UNAVAILABLE', 'Sign-in service is unavailable, try again');
-  }
-  if (error || !data?.user?.email) {
-    throw new HttpError(401, 'UNAUTHENTICATED', 'Invalid or expired session');
-  }
-
-  const authUser = {
-    id: data.user.id,
-    email: data.user.email.toLowerCase(),
-    name: data.user.user_metadata?.full_name || data.user.user_metadata?.name || null,
-  };
-
-  let profile = unwrap(
-    await supabase.from('users').select('*').eq('auth_user_id', authUser.id).maybeSingle()
-  );
+  // Look the profile up while the token is being checked. It is used only if the check passes and
+  // names the same user.
+  const claimed = claimedUserId(token);
+  const early = claimed && findProfile(claimed);
+  early?.catch(() => {}); // the token check decides which error is reported
+  const authUser = await verifyToken(token);
+  let profile = await (claimed === authUser.id ? early : findProfile(authUser.id));
 
   // First sign-in: link automatically if the email is already on file
   // (pre-registered advisors, or students whose email came from the roster).
