@@ -37,7 +37,7 @@ until plan 2, so **don't merge to `main` after plan 1 alone**.
 | 2 | Reviews and favourites tables | ✅ |
 | 3 | Testable API | ✅ |
 | 4 | Name matching | ✅ |
-| 5 | Linking check | ⬜ |
+| 5 | Linking check | ✅ |
 | 6 | Reviews, filters, no deletion | ⬜ |
 | 7 | Favourites | ⬜ |
 | 8 | Survey import | ⬜ |
@@ -717,7 +717,7 @@ Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>"
 - Modify: `server/src/routes/auth.js`, `server/src/routes/advisor.js`
 - Test: `server/test/api.test.js`
 
-- [ ] **Step 1: Write the failing tests**
+- [x] **Step 1: Write the failing tests**
 
 Create `server/test/api.test.js`:
 
@@ -815,7 +815,7 @@ test('advisors must give a name when adding a student', async () => {
 });
 ```
 
-- [ ] **Step 2: Check that they fail**
+- [x] **Step 2: Check that they fail**
 
 ```bash
 cd server && node --test test/api.test.js
@@ -823,7 +823,7 @@ cd server && node --test test/api.test.js
 
 Expected: 3 failures: the classmate's ID, the record with another email, and the missing name.
 
-- [ ] **Step 3: Check ownership before linking**
+- [x] **Step 3: Check ownership before linking**
 
 Apply to `server/src/routes/auth.js`:
 
@@ -887,7 +887,7 @@ Apply to `server/src/routes/advisor.js`:
  
 ```
 
-- [ ] **Step 4: Check that they pass**
+- [x] **Step 4: Check that they pass**
 
 ```bash
 cd server && npm test
@@ -895,7 +895,7 @@ cd server && npm test
 
 Expected: 35 tests pass.
 
-- [ ] **Step 5: Add the developer's script for resolving a mismatch**
+- [x] **Step 5: Add the developer's script for resolving a mismatch**
 
 Create `supabase/admin/set_student_email.sql`:
 
@@ -940,7 +940,7 @@ begin
 end $$;
 ```
 
-- [ ] **Step 6: Commit**
+- [x] **Step 6: Commit**
 
 ```bash
 git add server supabase/admin

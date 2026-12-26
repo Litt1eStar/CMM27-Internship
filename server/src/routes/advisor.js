@@ -75,7 +75,8 @@ router.get(
 
 const newStudent = z.object({
   student_id: z.string().trim().regex(/^[0-9]{11}$/, 'Student ID must be 11 digits'),
-  full_name: z.string().trim().min(1).max(200).optional(),
+  // Required: linking compares the student's email with this name.
+  full_name: z.string().trim().min(1).max(200),
   email: z.string().trim().toLowerCase().email().optional(),
 });
 

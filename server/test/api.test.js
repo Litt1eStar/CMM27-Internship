@@ -1,0 +1,91 @@
+import { after, before, beforeEach, test } from 'node:test';
+import assert from 'node:assert/strict';
+import { startStub } from '../test-helpers/stub-supabase.js';
+
+// Made-up people and companies only.
+const tables = {};
+const tokens = {
+  somchai: { id: 'auth-1', email: 'somchai.jaid@mail.kmutt.ac.th' },
+  kamonwan: { id: 'auth-2', email: 'kamonwan.thon@mail.kmutt.ac.th' },
+  advisor: { id: 'auth-3', email: 'advisor.test@kmutt.ac.th' },
+  newcomer: { id: 'auth-4', email: 'thanaphon.sris@mail.kmutt.ac.th' },
+};
+
+function reset() {
+  const student = (id, sid, full_name, auth_user_id, email) => ({ id, role: 'STUDENT', student_id: sid, full_name, auth_user_id, email });
+  tables.users = [
+    student('u1', '99999999901', 'สมชาย ใจดี', 'auth-1', tokens.somchai.email),
+    student('u2', '99999999902', 'กมลวรรณ ทองสุข', 'auth-2', tokens.kamonwan.email),
+    student('u4', '99999999903', 'ธนพล ศรีสวัสดิ์', null, null),
+    student('u5', '99999999904', 'ณัฐวุฒิ พงษ์ไทย', null, null),
+    { id: 'adv', role: 'ADVISOR', student_id: null, full_name: 'อาจารย์ ทดสอบ', auth_user_id: 'auth-3', email: tokens.advisor.email },
+  ];
+  tables.student_roster = tables.users.filter((u) => u.role === 'STUDENT');
+  tables.company_directory = [
+    { id: 'c1', name: 'Pixel Test', source_type: 'SENIOR', note: 'from survey', created_by: 'adv', is_paid: true, is_recommended: false },
+    { id: 'c2', name: 'Mock Media', source_type: 'CLASSMATE', note: 'open in May', created_by: 'u2', is_paid: false, is_recommended: true },
+  ];
+  tables.companies = tables.company_directory.map(({ id, created_by }) => ({ id, created_by }));
+  const review = (id, is_hidden) => ({ id, company_id: 'c1', position: 'Designer', source_key: `key-${id}`, is_hidden, hidden_by: is_hidden ? 'adv' : null, hidden_at: null });
+  tables.company_reviews = [review('r1', false), review('r2', true)];
+  tables.company_favorites = [{ user_id: 'u2', company_id: 'c1', created_at: '2026-01-01' }];
+}
+
+let stub, server, base;
+before(async () => {
+  stub = await startStub({ tables, tokens });
+  process.env.SUPABASE_URL = stub.url;
+  process.env.SUPABASE_SERVICE_ROLE_KEY = 'stub-key';
+  const { app } = await import('../src/app.js'); // after the env is set
+  server = app.listen(0, '127.0.0.1');
+  await new Promise((resolve) => server.once('listening', resolve));
+  base = `http://127.0.0.1:${server.address().port}`;
+});
+after(() => {
+  server.close();
+  stub.close();
+});
+beforeEach(reset);
+
+async function call(who, method, path, body) {
+  const res = await fetch(base + path, {
+    method,
+    headers: { Authorization: `Bearer ${who}`, 'Content-Type': 'application/json' },
+    body: body && JSON.stringify(body),
+  });
+  const json = res.status === 204 ? null : await res.json();
+  return { status: res.status, code: json?.error?.code, data: json?.data, json };
+}
+const ids = (r) => r.data.map((x) => x.id);
+
+// --- linking ---------------------------------------------------------
+test('linking works when the email sounds like the name', async () => {
+  const r = await call('newcomer', 'POST', '/api/auth/link', { student_id: '99999999903' });
+  assert.equal(r.status, 200);
+  assert.equal(tables.users.find((u) => u.id === 'u4').auth_user_id, 'auth-4');
+});
+
+test("linking a classmate's ID is blocked and changes nothing", async () => {
+  const r = await call('newcomer', 'POST', '/api/auth/link', { student_id: '99999999904' });
+  assert.deepEqual([r.status, r.code], [403, 'EMAIL_ID_MISMATCH']);
+  assert.equal(JSON.stringify(r.json).includes('ณัฐวุฒิ'), false);
+  assert.equal(tables.users.find((u) => u.id === 'u5').auth_user_id, null);
+});
+
+test('a record with another email on file is blocked', async () => {
+  tables.users.find((u) => u.id === 'u4').email = 'someone.else@mail.kmutt.ac.th';
+  const r = await call('newcomer', 'POST', '/api/auth/link', { student_id: '99999999903' });
+  assert.equal(r.code, 'EMAIL_ID_MISMATCH');
+});
+
+test('an email saved by the developer links at sign-in', async () => {
+  tables.users.find((u) => u.id === 'u5').email = tokens.newcomer.email;
+  const r = await call('newcomer', 'GET', '/api/auth/me');
+  assert.equal(r.json.needsLink, false);
+  assert.equal(r.json.profile.id, 'u5');
+});
+
+test('advisors must give a name when adding a student', async () => {
+  const r = await call('advisor', 'POST', '/api/advisor/students', { student_id: '99999999910' });
+  assert.equal(r.code, 'VALIDATION_ERROR');
+});
