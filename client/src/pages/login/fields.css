@@ -1,0 +1,61 @@
+/* Username and password fields (AdvisorForm.jsx). Each job draws its own frame around them. The input
+   itself keeps its size and place in every scene, so typing goes on while the frame changes. */
+.job-field { --ink: var(--fg); --lit: var(--fg); position: relative; isolation: isolate; display: block; margin-top: 6px; }
+.job-field input { display: block; width: 100%; height: 56px; padding: 0 18px; border-radius: 4px; background: transparent; color: var(--ink); caret-color: var(--lit); font-size: 18px; font-weight: 500; transition: color 0.3s; }
+/* The frame shows which field is active, except in forced colours, where it isn't drawn. */
+.job-gate main .job-field input:focus-visible { outline: 3px solid transparent; }
+/* The browser's saved-password colour would cover the frame. */
+.job-field input:is(:autofill, :-webkit-autofill) { -webkit-text-fill-color: var(--ink); transition: background-color 99999s, color 0.3s; }
+.job-label { display: inline-block; font-weight: 500; transition: background-color 0.3s, color 0.3s; }
+
+.frame { position: absolute; inset: 0; z-index: -1; pointer-events: none; animation: f-in 0.45s cubic-bezier(0.2, 0.8, 0.2, 1) backwards; }
+.frame i { position: absolute; transition: transform 0.25s cubic-bezier(0.3, 1.5, 0.5, 1), background-color 0.2s, border-color 0.2s, inset 0.25s; }
+.shake .job-field { animation: f-shake 0.4s ease-in-out; }
+
+/* Graphic designer: a selected shape with handles. */
+.frame.graphic { border: 2px solid #fff; background: rgb(0 0 0 / 0.08); }
+.frame.graphic i { width: 12px; height: 12px; border: 2px solid #fff; background: var(--bg); }
+.frame.graphic i:nth-child(1) { top: -7px; left: -7px; }
+.frame.graphic i:nth-child(2) { top: -7px; right: -7px; }
+.frame.graphic i:nth-child(3) { bottom: -7px; left: -7px; }
+.frame.graphic i:nth-child(4) { right: -7px; bottom: -7px; }
+input:focus + .frame.graphic { background: rgb(0 0 0 / 0.2); box-shadow: 0 0 0 1px #fff; }
+input:focus + .frame.graphic i { background: #fff; transform: scale(1.35); }
+
+/* Video editor: a clip with film holes. The playhead moves on when it is being edited. */
+.frame.video { border-radius: 4px; background: linear-gradient(90deg, var(--bg) 50%, transparent 0) 0 4px / 14px 5px repeat-x, linear-gradient(90deg, var(--bg) 50%, transparent 0) 0 calc(100% - 4px) / 14px 5px repeat-x, #5b4a44; }
+.frame.video i:nth-child(1) { inset: -7px auto -7px 6px; width: 3px; background: #ea8a5b; }
+.frame.video i:nth-child(n + 2) { display: none; }
+input:focus + .frame.video { box-shadow: 0 0 0 3px #ea8a5b; }
+input:focus + .frame.video i:nth-child(1) { inset-inline-start: calc(100% - 9px); background: #fff; transition: inset 0.9s cubic-bezier(0.4, 0, 0.2, 1), background-color 0.2s; }
+
+/* UX/UI designer: a component, with its label as the name tag. */
+.frame.ux { border: 2px dashed var(--color-brand); border-radius: 4px; background: #fff; }
+.frame.ux i { display: none; }
+.ux-label { background: var(--color-brand); color: #fff; box-shadow: 0 0 0 3px var(--color-brand); }
+input:focus + .frame.ux { border-style: solid; box-shadow: 0 0 0 2px var(--color-brand); }
+
+/* 3D artist: a block that is pressed in. */
+.job-field.three { --ink: #231815; --lit: #a83409; }
+.frame.three { border-radius: 2px; background: #fff; box-shadow: 1px 1px #f3bd9f, 2px 2px #f3bd9f, 3px 3px #ea8a5b, 4px 4px #ea8a5b, 5px 5px #ea8a5b, 6px 6px #ea8a5b, 7px 7px #ea8a5b; transition: box-shadow 0.2s, transform 0.2s; }
+.frame.three i { display: none; }
+input:focus + .frame.three { box-shadow: inset 0 0 0 3px #231815, 1px 1px #f3bd9f, 2px 2px #ea8a5b; transform: translate(3px, 3px); }
+
+/* Photographer: a viewfinder that locks its focus. */
+.frame.photo { background: rgb(255 255 255 / 0.1); }
+.frame.photo i { width: 20px; height: 20px; border: solid #fff; border-width: 3px 0 0 3px; }
+.frame.photo i:nth-child(1) { top: -4px; left: -4px; }
+.frame.photo i:nth-child(2) { top: -4px; right: -4px; rotate: 90deg; }
+.frame.photo i:nth-child(3) { bottom: -4px; left: -4px; rotate: 270deg; }
+.frame.photo i:nth-child(4) { right: -4px; bottom: -4px; rotate: 180deg; }
+input:focus + .frame.photo { box-shadow: 0 0 0 2px #ffd166; }
+input:focus + .frame.photo i { border-color: #ffd166; transform: translate(4px, 4px); }
+
+/* Game maker: a pixel frame, chosen like a menu row. */
+.job-field.game { --lit: #a83409; }
+.frame.game { inset: 4px; background: #fff; box-shadow: 0 -4px #231815, 0 4px #231815, -4px 0 #231815, 4px 0 #231815, inset 0 -5px #faf6f3; }
+.frame.game i { display: none; }
+input:focus + .frame.game { background: #fff6ee; box-shadow: 0 -4px #a83409, 0 4px #a83409, -4px 0 #a83409, 4px 0 #a83409, inset 0 -5px #f3bd9f; }
+
+@keyframes f-in { from { opacity: 0; transform: scale(1.03, 1.12); } }
+@keyframes f-shake { 20%, 60% { transform: translateX(-7px); } 40%, 80% { transform: translateX(7px); } }

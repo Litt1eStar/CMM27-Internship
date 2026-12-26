@@ -331,6 +331,33 @@
   .rise-late {
     animation: rise 0.45s 0.8s ease-out backwards;
   }
+  /* Page numbers below a list (components/Pager.jsx). */
+  .page {
+    display: flex;
+    width: 42px;
+    height: 44px;
+    align-items: center;
+    justify-content: center;
+    border-radius: 4px;
+    font-variant-numeric: tabular-nums;
+    transition: background-color 0.2s, color 0.2s, transform 0.15s ease-out;
+  }
+  button.page:hover {
+    background: var(--color-wash);
+  }
+  button.page:active {
+    transform: scale(0.94);
+  }
+  .page[aria-current] {
+    background: var(--color-ink);
+    color: var(--color-paper);
+    font-weight: 600;
+  }
+  .page[aria-disabled] {
+    background: none;
+    color: var(--color-edge);
+    cursor: default;
+  }
   /* Sign-in page: each job repaints it (pages/login). */
   .job-gate {
     color: var(--fg);
@@ -341,10 +368,6 @@
   }
   .job-wipe {
     animation: wipe 0.7s cubic-bezier(0.4, 0, 0.2, 1);
-  }
-  .job-gate .field:focus {
-    border-color: var(--fg);
-    outline: 3px solid var(--fg);
   }
   .job-button {
     background: var(--btn);

@@ -275,7 +275,9 @@ sign-in page and its movement rule; the link-ID and "can't connect" pages stay p
 
 - Advisors' pages live under `/advisor` (dashboard, `/advisor/companies`, `/advisor/students/:id`, `/advisor/me`). Each role
   is sent to its own home when it opens the other's pages. The API still decides who may read what.
-- `/advisor` has the same animated sign-in page with a username and password. The scenes stop once someone starts typing.
+- `/advisor` has the same animated sign-in page with a username and password. Each job draws its own frame around the two
+  fields (selection box, film clip, component, block, viewfinder, pixel frame), and the scenes go on while someone types.
   Signing in always opens the dashboard. Advisors registered with a Google email can still sign in at `/`.
+- The dashboard shows 10 students a page, or 20 or 50. The page is in the address, so coming back from a student returns to it.
 - The username is a Supabase account behind the scenes (`client/src/lib/advisorLogin.js`). Advisors share it, so signing out
   affects only that device.

@@ -86,8 +86,7 @@ export default function LoginPage({ advisor = false }) {
           </h1>
           <p className="mx-auto mt-3 max-w-[22em] text-[17px] text-balance lg:mx-0 lg:max-w-[26em] lg:text-xl">{advisor ? 'สำหรับอาจารย์ที่ปรึกษา ติดตามความคืบหน้าการฝึกงานของนักศึกษา' : 'ติดตามการเตรียมตัวฝึกงาน และดูรีวิวบริษัทจากรุ่นพี่ที่เคยฝึกจริง'}</p>
           <div className="mx-auto mt-9 flex w-full max-w-md flex-col gap-4 text-left lg:mx-0">
-            {/* The scenes stop while someone types, so the colours don't change under them. */}
-            {advisor ? <div onFocus={() => setPlaying(false)}><AdvisorForm /></div> : <GoogleSignIn job={job} />}
+            {advisor ? <AdvisorForm job={job} /> : <GoogleSignIn job={job} />}
           </div>
           {!advisor && <p className="mt-3 text-[15px]">นักศึกษาใช้อีเมล @{STUDENT_EMAIL_DOMAIN}</p>}
         </div>
