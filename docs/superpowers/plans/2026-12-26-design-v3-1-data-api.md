@@ -36,7 +36,7 @@ until plan 2, so **don't merge to `main` after plan 1 alone**.
 | 1 | Local SQL checks | ✅ |
 | 2 | Reviews and favourites tables | ✅ |
 | 3 | Testable API | ✅ |
-| 4 | Name matching | ⬜ |
+| 4 | Name matching | ✅ |
 | 5 | Linking check | ⬜ |
 | 6 | Reviews, filters, no deletion | ⬜ |
 | 7 | Favourites | ⬜ |
@@ -541,7 +541,7 @@ Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>"
 - Create: `server/src/lib/nameMatch.js`
 - Test: `server/test/name-match.test.js`
 
-- [ ] **Step 1: Write the failing tests**
+- [x] **Step 1: Write the failing tests**
 
 Create `server/test/name-match.test.js`:
 
@@ -600,7 +600,7 @@ test('a first name written as two words still matches', () => {
 
 Use made-up names only. Never copy names from the class list into tests.
 
-- [ ] **Step 2: Check that they fail**
+- [x] **Step 2: Check that they fail**
 
 ```bash
 cd server && node --test test/name-match.test.js
@@ -608,7 +608,7 @@ cd server && node --test test/name-match.test.js
 
 Expected: `Cannot find module …/nameMatch.js`.
 
-- [ ] **Step 3: Write the matcher**
+- [x] **Step 3: Write the matcher**
 
 Create `server/src/lib/nameMatch.js`:
 
@@ -691,7 +691,7 @@ export function emailMatchesStudent(email, studentId, roster) {
 }
 ```
 
-- [ ] **Step 4: Check that they pass**
+- [x] **Step 4: Check that they pass**
 
 ```bash
 cd server && node --test test/name-match.test.js
@@ -699,7 +699,7 @@ cd server && node --test test/name-match.test.js
 
 Expected: 6 tests pass.
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
 
 ```bash
 git add server/src/lib/nameMatch.js server/test/name-match.test.js
