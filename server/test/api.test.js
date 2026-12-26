@@ -159,3 +159,28 @@ test('advisors have no access to favourites', async () => {
     assert.equal((await call('advisor', method, `/api/me/favorites${path}`)).status, 403, method);
   }
 });
+
+// --- input validation ------------------------------------------------
+test('editing one field leaves the others alone', async () => {
+  tables.companies[1] = { id: 'c2', created_by: 'u2', name: 'Mock Media', url: 'https://mock.example', note: 'open in May' };
+  assert.equal((await call('kamonwan', 'PATCH', '/api/companies/c2', { name: '  New name ' })).status, 200);
+  assert.deepEqual(tables.companies[1], { id: 'c2', created_by: 'u2', name: 'New name', url: 'https://mock.example', note: 'open in May' });
+});
+
+test('an empty website is cleared, a bad one is rejected', async () => {
+  assert.equal((await call('kamonwan', 'PATCH', '/api/companies/c2', { url: ' ' })).status, 200);
+  assert.equal(tables.companies[1].url, null);
+  const r = await call('kamonwan', 'PATCH', '/api/companies/c2', { url: 'example.com' });
+  assert.deepEqual([r.status, r.code], [400, 'VALIDATION_ERROR']);
+  assert.ok(r.json.error.details.fieldErrors.url.length);
+});
+
+test('adding a company needs a name, type and work mode', async () => {
+  const body = { name: 'New Co', business_type_id: '4', work_mode: 'ONSITE', source_type: 'CLASSMATE' };
+  for (const key of ['name', 'business_type_id', 'work_mode']) {
+    assert.equal((await call('somchai', 'POST', '/api/companies', { ...body, [key]: undefined })).code, 'VALIDATION_ERROR', key);
+  }
+  await call('somchai', 'POST', '/api/companies', body);
+  const saved = tables.companies.find((c) => c.name === 'New Co');
+  assert.deepEqual([saved.business_type_id, saved.created_by, saved.note], [4, 'u1', null]);
+});
