@@ -40,7 +40,7 @@ until plan 2, so **don't merge to `main` after plan 1 alone**.
 | 5 | Linking check | ✅ |
 | 6 | Reviews, filters, no deletion | ✅ |
 | 7 | Favourites | ✅ |
-| 8 | Survey import | ⬜ |
+| 8 | Survey import | ✅ |
 | 9 | Smoke script and docs | ⬜ |
 
 ---
@@ -1345,7 +1345,7 @@ Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>"
 - Modify: `server/package.json`
 - Test: `server/test/parse-reviews.test.js`
 
-- [ ] **Step 1: Write the failing tests**
+- [x] **Step 1: Write the failing tests**
 
 Create `server/test/parse-reviews.test.js`:
 
@@ -1436,7 +1436,7 @@ test('company names match with or without บริษัท', () => {
 });
 ```
 
-- [ ] **Step 2: Check that they fail**
+- [x] **Step 2: Check that they fail**
 
 ```bash
 cd server && node --test test/parse-reviews.test.js
@@ -1444,7 +1444,7 @@ cd server && node --test test/parse-reviews.test.js
 
 Expected: `Cannot find module …/parse-reviews.js`.
 
-- [ ] **Step 3: Write the parser**
+- [x] **Step 3: Write the parser**
 
 Create `server/scripts/parse-reviews.js`:
 
@@ -1560,7 +1560,7 @@ export function parseReviewsCsv(text) {
 }
 ```
 
-- [ ] **Step 4: Check that they pass**
+- [x] **Step 4: Check that they pass**
 
 ```bash
 cd server && npm test
@@ -1568,7 +1568,7 @@ cd server && npm test
 
 Expected: 51 tests pass.
 
-- [ ] **Step 5: Add the import command**
+- [x] **Step 5: Add the import command**
 
 Create `server/scripts/import-reviews.js`:
 
@@ -1634,7 +1634,7 @@ In `server/package.json`, add this after `"import"` in `scripts`:
 "import:reviews": "node --env-file=.env scripts/import-reviews.js",
 ```
 
-- [ ] **Step 6: Dry run on the real file (reads only)**
+- [x] **Step 6: Dry run on the real file (reads only)**
 
 ```bash
 cd server && npm run import:reviews -- ../company.csv
@@ -1644,7 +1644,7 @@ Expected: `Reviews ready: 87 for 73 companies`, one warning (line 76 ends before
 
 **Don't use `--commit`.** That is a release step that needs the user's approval, after migration 003 has been run.
 
-- [ ] **Step 7: Commit**
+- [x] **Step 7: Commit**
 
 ```bash
 git add server
