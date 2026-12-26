@@ -58,11 +58,10 @@ export default function LoginPage() {
         <div className="job-slot"><Suspense><Art key={job.id} job={job} place="top" /></Suspense></div>
         <div className="mx-auto w-full max-w-xl lg:mx-0">
           <h1 className="job-title">
-            <span className="sr-only">ปีนี้ฝึกงานเป็นอะไรดี เริ่มที่นี่</span>
+            <span className="sr-only">ปีนี้ฝึกงานเป็นอะไรดี</span>
             <span aria-hidden="true">
               <span className="block">ปีนี้ฝึกงานเป็น</span>
               <span className="job-word"><Suspense fallback={<PlainWord job={job} />}><Word key={job.id} job={job} /></Suspense></span>
-              <span className="block">เริ่มที่นี่</span>
             </span>
           </h1>
           <p className="mx-auto mt-3 max-w-[22em] text-[17px] text-balance lg:mx-0 lg:max-w-[26em] lg:text-xl">ติดตามการเตรียมตัวฝึกงาน และดูรีวิวบริษัทจากรุ่นพี่ที่เคยฝึกจริง</p>

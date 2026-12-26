@@ -255,7 +255,7 @@ above, this section wins.
 Chosen by the user from three moving mockups, then taken further at their request. It replaces the plain orange
 sign-in page and its movement rule; the link-ID and "can't connect" pages stay plain orange.
 
-- The headline reads "ปีนี้ฝึกงานเป็น … เริ่มที่นี่". For each of six jobs, the page is repainted and worked on with
+- The headline reads "ปีนี้ฝึกงานเป็น …". For each of six jobs, the page is repainted and worked on with
   that job's tools (`client/src/pages/login`). Colours are in `jobs.js`, and `contrast.test.js` checks them.
 - The sign-in button never moves and works during every scene.
 - Scenes follow each other until someone picks a job or presses pause. Each scene ends by itself, so a held page is
