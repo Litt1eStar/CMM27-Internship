@@ -47,7 +47,7 @@ export default function DirectoryPage() {
 
   return (
     <div className="wrap">
-      <PageHead number={data?.length} loading={!error} stale={stale} title={filtered ? 'บริษัทที่ตรงกับตัวกรอง' : 'บริษัทในทำเนียบ'} sub="ข้อมูลจากรุ่นพี่และเพื่อนในรุ่น">
+      <PageHead number={data?.length} loading={!error} stale={stale} title={filtered ? 'บริษัทที่ตรงกับตัวกรอง' : 'บริษัทในฐานข้อมูล'} sub="ข้อมูลจากรุ่นพี่และเพื่อนในรุ่น">
         {student && <button type="button" className="btn btn-main" onClick={() => setSheet('add')}><PlusIcon />เพิ่มบริษัท</button>}
       </PageHead>
 
@@ -73,7 +73,7 @@ export default function DirectoryPage() {
       {data?.length === 0 && (
         <div role="status" className={`arrive dim py-14 text-center ${stale ? 'stale' : ''}`}>
           <Drawing kind="search" />
-          <h2 className="h-section mt-5">{filtered ? 'ไม่พบบริษัทที่ตรงกับตัวกรอง' : 'ยังไม่มีบริษัทในทำเนียบ'}</h2>
+          <h2 className="h-section mt-5">{filtered ? 'ไม่พบบริษัทที่ตรงกับตัวกรอง' : 'ยังไม่มีบริษัทในฐานข้อมูล'}</h2>
           <p className="mb-5 text-muted">{filtered ? 'ลองเอาตัวกรองบางอย่างออก หรือค้นหาด้วยคำที่สั้นลง' : 'รู้จักบริษัทที่น่าสนใจ เพิ่มให้เพื่อนในรุ่นได้เลย'}</p>
           {filtered && <button type="button" className="btn btn-line" onClick={clear}>ล้างตัวกรองทั้งหมด</button>}
         </div>
