@@ -1,6 +1,6 @@
 # Design v3: Campus bold, senior reviews and favourites
 
-**Date:** 2026-12-26 · **Branch:** `design-v3` · **Status:** waiting for spec review
+**Date:** 2026-12-26 · **Branch:** `design-v3` · **Status:** approved 2026-12-26
 
 ## Goal
 
@@ -17,9 +17,10 @@ release.
 | Visual direction | Campus bold: strong orange, large type, few boxes |
 | Orange | Full orange banner on the student home, sign-in, link and confirmation screens only. Working pages have a white header, with orange for key numbers and main buttons |
 | Mascot | The sprout is removed everywhere |
-| Music and sounds | Removed (proposed by Claude; confirm in spec review). Silent vibration on phones stays |
+| Music and sounds | Removed. Silent vibration on phones stays |
 | Reviews | Structured data, from the survey import only. No review form in the app |
 | Favourites | Students save companies to a private list. No application statuses |
+| Deleting companies | Nobody can delete a company in the app, advisors included. Only the developer can, directly in the database |
 | Database | Stays on Supabase. The SQLite move is a later project |
 | Build approach | Redesign the current client in place. Sign-in, API client and progress logic are kept |
 
@@ -59,7 +60,7 @@ release.
 | Sign-in, link ID | — | Same functions. Orange banner and one form |
 | Advisor overview | `/` | Class total, one segmented status bar with counts, documents-complete-but-not-submitted count, search, filters, and a student table (rows on phones) |
 | Advisor student detail | `/students/:id` | Same functions, new layout |
-| Advisor directory | `/companies`, `/companies/:id` | Same pages without favourites. Edit and delete on every company, and hide or show on every review |
+| Advisor directory | `/companies`, `/companies/:id` | Same pages without favourites. Edit on every company, and hide or show on every review |
 
 **Navigation**
 - Students: ความคืบหน้า, บริษัท, รายการโปรด, โปรไฟล์.
@@ -98,7 +99,7 @@ site keeps working after it runs. The user runs it.
 **`company_favorites`**
 - `user_id`, `company_id`, `created_at`. The primary key is the user and company together.
 - A trigger rejects users who aren't students (`NOT_A_STUDENT`).
-- Deleting a company removes it from favourites.
+- If the developer deletes a company, it also disappears from favourites.
 
 **`company_directory` view:** gains the visible review count, average overall rating, recommend count and a paid
 flag. Existing columns keep their names and order.
@@ -106,8 +107,9 @@ flag. Existing columns keep their names and order.
 Both tables have RLS on with no policies, and all grants to `anon` and `authenticated` are revoked, on the
 view as well.
 
-**Deleting companies:** a company with reviews, including hidden ones, can't be deleted. The API returns the
-existing `IN_USE` error, and the client gets a Thai message for it.
+**Deleting companies:** the `DELETE /api/companies/:id` route and the delete button and sheet are removed for
+everyone. Students can still edit companies they added, and advisors can edit any company. The developer deletes
+a company directly in the database; one that has reviews can't be deleted until its reviews are dealt with.
 
 ## 4. API
 
@@ -146,14 +148,14 @@ author. The user should confirm that seniors are happy for classmates to see the
 ## 6. Removed
 
 `Sprout`, `SeedLoader`, `MusicButton`, `lib/music.js`, the 4 MB music file, the sound files, `make-sfx.mjs`, the
-sound half of `lib/feedback.js`, and unused gradient and glass styles. Tests for removed code go with it.
+sound half of `lib/feedback.js`, `DeleteCompanySheet`, and unused gradient and glass styles. Tests for removed code go with it.
 
 ## 7. Testing
 
 - **Unit:** review parser, review summary display, directory query, favourites state, status helpers.
 - **API permissions (new):** automated tests with a fake Supabase client. They cover favourites belonging to the
   signed-in user, advisors blocked from favourites, students blocked from hiding reviews, hidden reviews and
-  private fields missing from student responses, and unlinked accounts blocked. They run in CI.
+  private fields missing from student responses, unlinked accounts blocked, and no route that deletes a company. They run in CI.
 - **SQL:** `rules.sql` gains cases for both tables and stays inside `begin … rollback`. The user approves each run,
   since it uses the live database.
 - **Visual:** the mocked API gains reviews and favourites. Every page is checked at 390px, 768px and 1280px, with
