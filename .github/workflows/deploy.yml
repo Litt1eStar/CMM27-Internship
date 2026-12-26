@@ -95,8 +95,11 @@ jobs:
           username: ${{ secrets.DROPLET_USER }}
           key: ${{ secrets.DROPLET_SSH_KEY }}
           script: |
+            set -e # without it, a failed pull still reports success
             cd /opt/cmm27
-            docker compose pull
+            # Our images are public. An empty config skips the droplet's saved GHCR login, which other
+            # projects may use and which GHCR refuses ("denied") once it has expired.
+            DOCKER_CONFIG=$(mktemp -d) docker compose pull
             docker compose up -d --remove-orphans
             docker image prune -f
 
