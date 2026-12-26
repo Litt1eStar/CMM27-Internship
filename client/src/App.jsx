@@ -1,48 +1,45 @@
+import { Suspense, lazy } from 'react';
 import { Navigate, Route, Routes } from 'react-router';
 import { useAuth } from './lib/auth';
+import { FavoritesProvider } from './lib/useFavorites';
 import AppFrame from './components/AppFrame';
-import SeedLoader from './components/SeedLoader';
-import LoginPage from './pages/LoginPage';
+import LoadBoundary from './components/LoadBoundary';
+import { ToastProvider } from './components/Toast';
+import { LoadFailedPage, OfflinePage, Splash } from './pages/GatePages';
+import LoginPage from './pages/login/LoginPage';
 import LinkStudentPage from './pages/LinkStudentPage';
 import ProfilePage from './pages/ProfilePage';
 import StudentHomePage from './pages/student/StudentHomePage';
 import DirectoryPage from './pages/companies/DirectoryPage';
-import AdvisorHomePage from './pages/advisor/AdvisorHomePage';
-import StudentDetailPage from './pages/advisor/StudentDetailPage';
+import CompanyPage from './pages/companies/CompanyPage';
+import FavoritesPage from './pages/companies/FavoritesPage';
 
-// Boot screen: the growing-seed loader on the app background.
-function Splash() {
-  return (
-    <div className="app-surface mx-auto flex min-h-dvh max-w-[430px] items-center justify-center">
-      <SeedLoader />
-    </div>
-  );
-}
+// Students never download the advisor pages.
+const advisorPages = () => import('./pages/advisor');
+const AdvisorHomePage = lazy(async () => ({ default: (await advisorPages()).AdvisorHomePage }));
+const StudentDetailPage = lazy(async () => ({ default: (await advisorPages()).StudentDetailPage }));
 
 export default function App() {
   const { state, profile } = useAuth();
 
   if (state === 'loading') return <Splash />;
+  if (state === 'offline') return <OfflinePage />;
   if (state === 'signedOut') return <LoginPage />;
   if (state === 'needsLink') return <LinkStudentPage />;
 
-  if (profile.role === 'ADVISOR') {
-    return (
-      <Routes>
-        <Route path="/" element={<AppFrame tabs="advisor"><AdvisorHomePage /></AppFrame>} />
-        <Route path="/students/:id" element={<AppFrame><StudentDetailPage /></AppFrame>} />
-        <Route path="/me" element={<AppFrame tabs="advisor"><ProfilePage /></AppFrame>} />
-        <Route path="*" element={<Navigate to="/" replace />} />
-      </Routes>
-    );
-  }
-
-  return (
+  const advisor = profile.role === 'ADVISOR';
+  const routes = (
     <Routes>
-      <Route path="/" element={<AppFrame tabs="student"><StudentHomePage /></AppFrame>} />
-      <Route path="/companies" element={<AppFrame tabs="student"><DirectoryPage /></AppFrame>} />
-      <Route path="/me" element={<AppFrame tabs="student"><ProfilePage /></AppFrame>} />
-      <Route path="*" element={<Navigate to="/" replace />} />
+      <Route element={<AppFrame advisor={advisor} />}>
+        <Route path="/" element={advisor ? <AdvisorHomePage /> : <StudentHomePage />} />
+        <Route path="/companies" element={<DirectoryPage />} />
+        <Route path="/companies/:id" element={<CompanyPage />} />
+        {advisor && <Route path="/students/:id" element={<StudentDetailPage />} />}
+        {!advisor && <Route path="/favorites" element={<FavoritesPage />} />}
+        <Route path="/me" element={<ProfilePage />} />
+        <Route path="*" element={<Navigate to="/" replace />} />
+      </Route>
     </Routes>
   );
+  return <LoadBoundary fallback={<LoadFailedPage />}><ToastProvider>{advisor ? <Suspense fallback={<Splash />}>{routes}</Suspense> : <FavoritesProvider>{routes}</FavoritesProvider>}</ToastProvider></LoadBoundary>;
 }

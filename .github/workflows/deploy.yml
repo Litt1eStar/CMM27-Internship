@@ -26,6 +26,7 @@ jobs:
         run: |
           npm ci
           npm test
+          npm run test:sql
       - name: Client build
         working-directory: client
         run: |

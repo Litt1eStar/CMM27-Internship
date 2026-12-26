@@ -1,3 +1,4 @@
+import { isAuthOutage } from './session';
 import { supabase } from './supabase';
 
 export class ApiError extends Error {
@@ -9,8 +10,11 @@ export class ApiError extends Error {
   }
 }
 
+const READ_TIMEOUT_MS = 20_000;
+
 async function request(method, path, body) {
-  const { data } = await supabase.auth.getSession();
+  const { data, error } = await supabase.auth.getSession();
+  if (isAuthOutage(error)) throw new ApiError(0, 'AUTH_UNAVAILABLE', 'Sign-in service unreachable');
   const token = data.session?.access_token;
 
   let res;
@@ -23,13 +27,18 @@ async function request(method, path, body) {
         ...(token ? { Authorization: `Bearer ${token}` } : {}),
       },
       body: body ? JSON.stringify(body) : undefined,
+      // A read that never ends would show a loading page forever. Writes may still go through, so they aren't cut off.
+      signal: method === 'GET' ? AbortSignal.timeout?.(READ_TIMEOUT_MS) : undefined,
     });
   } catch {
     throw new ApiError(0, 'NETWORK', 'Network error');
   }
 
   if (res.status === 204) return null;
-  const json = await res.json().catch(() => ({}));
+  const json = await res.json().catch(() => {
+    if (res.ok && method === 'GET') throw new ApiError(0, 'NETWORK', 'Incomplete answer');
+    return {};
+  });
   if (!res.ok) {
     const e = json.error || {};
     throw new ApiError(res.status, e.code || 'HTTP_ERROR', e.message || res.statusText, e.details);
@@ -50,17 +59,23 @@ export const api = {
 
   businessTypes: () => request('GET', '/api/business-types'),
   companies: (params = {}) => request('GET', `/api/companies${qs(params)}`),
+  company: (id) => request('GET', `/api/companies/${id}`),
+  companyReviews: (id) => request('GET', `/api/companies/${id}/reviews`),
   createCompany: (body) => request('POST', '/api/companies', body),
   updateCompany: (id, body) => request('PATCH', `/api/companies/${id}`, body),
-  deleteCompany: (id) => request('DELETE', `/api/companies/${id}`),
 
   myProgress: () => request('GET', '/api/me/progress'),
   myTimeline: () => request('GET', '/api/me/timeline'),
   applyAction: (action) => request('POST', '/api/me/actions', { action }),
 
+  favorites: () => request('GET', '/api/me/favorites'),
+  saveFavorite: (id) => request('PUT', `/api/me/favorites/${id}`),
+  removeFavorite: (id) => request('DELETE', `/api/me/favorites/${id}`),
+
   metrics: () => request('GET', '/api/advisor/metrics'),
   roster: (params = {}) => request('GET', `/api/advisor/students${qs(params)}`),
   studentDetail: (id) => request('GET', `/api/advisor/students/${id}`),
   addStudent: (body) => request('POST', '/api/advisor/students', body),
+  hideReview: (id, is_hidden) => request('PATCH', `/api/advisor/reviews/${id}`, { is_hidden }),
   unlinkStudent: (id) => request('POST', `/api/advisor/students/${id}/unlink`),
 };

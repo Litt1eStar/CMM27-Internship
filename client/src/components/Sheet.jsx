@@ -1,104 +1,86 @@
-import { createContext, useCallback, useContext, useEffect, useLayoutEffect, useRef } from 'react';
-import { createPortal } from 'react-dom';
-import { animate, useDragControls, useMotionValue, useReducedMotion, useTransform } from 'motion/react';
-import * as m from 'motion/react-m';
+import { createContext, useCallback, useContext, useLayoutEffect, useRef, useState } from 'react';
+import { CloseIcon } from './Icons';
 
-const SPRING = { type: 'spring', stiffness: 420, damping: 40, mass: 0.9 };
-const DISMISS_DISTANCE = 120; // px dragged down
-const DISMISS_VELOCITY = 600; // px/s flick
+const DISMISS_DISTANCE = 110; // px dragged down
+const CLOSE_MS = 180; // .sheet.closing in index.css
 
 const CloseContext = createContext(null);
 
-/** A button inside a Sheet that closes it with the slide-down animation. */
-export function SheetCloseButton({ onClick, children, ...props }) {
-  const close = useContext(CloseContext);
-  return (
-    <button type="button" {...props} onClick={(e) => { onClick?.(e); close?.(); }}>
-      {children}
-    </button>
-  );
+/** A button inside a Sheet that closes it. */
+export const CloseButton = (props) => <button type="button" className="btn btn-line" onClick={useContext(CloseContext)} {...props} />;
+
+/** Opens a <dialog> as modal while mounted: the browser traps focus and returns it afterwards. */
+export function useModal() {
+  const ref = useRef(null);
+  useLayoutEffect(() => {
+    const el = ref.current;
+    el.showModal();
+    el.querySelector('[data-autofocus]')?.focus();
+    return () => el.close();
+  }, []);
+  return ref;
 }
 
 /**
- * Bottom sheet (3d, 3e, 4b, 4d, 5c, 5e): dimmed backdrop, white panel with 28px top corners and a
- * grabber. Springs in, can be dragged down from the grabber to dismiss, and slides out on close.
- * `full` = full-height (4d). `footer` renders in a bordered strip pinned to the bottom.
- * onClose undefined (e.g. while saving) means the sheet can't be closed.
+ * Bottom sheet on phones (drag the handle down to close), centred dialog from 768px.
+ * onClose undefined (e.g. while saving) means it can't be closed. onSubmit makes it a form.
  */
-export default function Sheet({ open, onClose, label, full = false, grabberGap = 18, footer, children }) {
-  const reduce = useReducedMotion();
-  const panel = useRef(null);
-  const closing = useRef(false);
-  const y = useMotionValue(0);
-  const backdrop = useTransform(y, [0, 480], [1, 0]);
-  const drag = useDragControls();
+export default function Sheet({ title, onClose, onSubmit, footer, children }) {
+  const ref = useModal();
+  const drag = useRef(null);
+  const [closing, setClosing] = useState(false);
 
   const close = useCallback(() => {
-    if (!onClose || closing.current) return;
-    if (reduce) {
-      onClose();
-      return;
-    }
-    closing.current = true;
-    animate(y, panel.current?.offsetHeight ?? 800, SPRING).then(onClose);
-  }, [onClose, reduce, y]);
+    if (!onClose) return;
+    setClosing(true);
+    setTimeout(onClose, CLOSE_MS);
+  }, [onClose]);
 
-  // Spring in from below, before the first paint.
-  useLayoutEffect(() => {
-    if (!open || reduce) return undefined;
-    y.set(panel.current?.offsetHeight ?? 800);
-    const a = animate(y, 0, SPRING);
-    return () => a.stop();
-  }, [open, reduce, y]);
+  const move = (e) => {
+    if (drag.current === null) return;
+    ref.current.style.transform = `translateY(${Math.max(0, e.clientY - drag.current)}px)`;
+  };
+  const drop = (e) => {
+    if (drag.current === null) return;
+    const distance = e.clientY - drag.current;
+    drag.current = null;
+    ref.current.style.transform = '';
+    if (distance > DISMISS_DISTANCE) close();
+  };
 
-  useEffect(() => {
-    if (!open) return undefined;
-    const onKey = (e) => e.key === 'Escape' && close();
-    const previous = document.body.style.overflow;
-    document.addEventListener('keydown', onKey);
-    document.body.style.overflow = 'hidden';
-    return () => {
-      document.removeEventListener('keydown', onKey);
-      document.body.style.overflow = previous;
-    };
-  }, [open, close]);
-
-  function onDragEnd(_event, info) {
-    if (info.offset.y > DISMISS_DISTANCE || info.velocity.y > DISMISS_VELOCITY) close();
-  }
-
-  if (!open) return null;
-  return createPortal(
-    <div className="fixed inset-0 z-50" role="dialog" aria-modal="true" aria-label={label}>
-      <m.div className="absolute inset-0 bg-[rgba(59,47,47,.45)]" style={{ opacity: backdrop }} onClick={close} />
-      <m.div
-        ref={panel}
-        style={{ y }}
-        drag="y"
-        dragListener={false}
-        dragControls={drag}
-        dragConstraints={{ top: 0, bottom: 0 }}
-        dragElastic={{ top: 0.06, bottom: 1 }}
-        onDragEnd={onDragEnd}
-        className={`absolute inset-x-0 bottom-0 mx-auto flex max-w-[430px] flex-col rounded-t-[28px] bg-white shadow-[var(--shadow-sheet)] ${
-          full ? 'top-[calc(env(safe-area-inset-top)+7px)]' : 'max-h-[92dvh]'
-        }`}
-      >
-        <CloseContext.Provider value={close}>
-          <div className={`min-h-0 flex-1 overflow-y-auto px-4 pt-[10px] ${footer ? 'pb-1' : 'pb-[calc(env(safe-area-inset-bottom)+8px)]'}`}>
-            {/* Drag handle: a taller strip than the grabber so it's easy to catch. */}
-            <div onPointerDown={(e) => drag.start(e)} className="-mx-4 -mt-[10px] cursor-grab touch-none px-4 pt-[10px]"
-              style={{ paddingBottom: grabberGap }}>
-              <div className="grabber" />
-            </div>
-            {children}
+  const Body = onSubmit ? 'form' : 'div';
+  return (
+    <dialog
+      ref={ref}
+      aria-label={title}
+      className={`sheet ${closing ? 'closing' : ''}`}
+      onCancel={(e) => { e.preventDefault(); close(); }}
+      onClose={() => {
+        // The browser may close it without asking (second Escape). Follow, or reopen while saving.
+        if (ref.current?.open || closing) return;
+        if (onClose) onClose();
+        else ref.current?.showModal();
+      }}
+      onPointerDown={(e) => e.target === e.currentTarget && close()}
+    >
+      <CloseContext.Provider value={close}>
+        <div className="flex h-6 flex-none cursor-grab touch-none items-center justify-center md:hidden"
+          onPointerDown={(e) => { drag.current = e.clientY; e.currentTarget.setPointerCapture(e.pointerId); }}
+          onPointerMove={move} onPointerUp={drop} onPointerCancel={drop}>
+          <span className="h-1 w-10 rounded bg-edge" />
+        </div>
+        <Body className="flex min-h-0 flex-col" {...(onSubmit && { noValidate: true, onSubmit: (e) => { e.preventDefault(); onSubmit(); } })}>
+          <div className="flex items-start gap-3 px-4 pb-2 md:px-6 md:pt-5">
+            <h2 className="flex-1 pt-1.5 text-[22px] leading-snug font-semibold">{title}</h2>
+            <button type="button" aria-label="ปิด" disabled={!onClose} onClick={close}
+              className="-mr-2 flex size-11 items-center justify-center rounded hover:bg-wash"><CloseIcon /></button>
           </div>
+          <div className="min-h-0 overflow-y-auto overscroll-contain px-4 pt-1 pb-5 md:px-6">{children}</div>
           {footer && (
-            <div className="border-t border-line-soft px-4 pt-3 pb-[calc(env(safe-area-inset-bottom)+8px)]">{footer}</div>
+            <div className="grid grid-cols-[1fr_1.6fr] gap-3 border-t border-line px-4 pt-3 pb-[calc(env(safe-area-inset-bottom)+12px)] md:px-6 md:pb-5">{footer}</div>
           )}
-        </CloseContext.Provider>
-      </m.div>
-    </div>,
-    document.body
+        </Body>
+      </CloseContext.Provider>
+    </dialog>
   );
 }

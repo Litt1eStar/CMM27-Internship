@@ -1,17 +1,30 @@
 import { expect, test } from 'vitest';
-import { EMPTY_FILTERS, directoryQuery, displayUrl, hasAnyFilter, sheetFilterCount, toUrl } from './companies';
+import { EMPTY_FILTERS, companyMark, directoryQuery, displayUrl, filtersFromUrl, hasAnyFilter, newest, sheetFilterCount, toSearch, toUrl } from './companies';
+
+const FULL = { q: 'pixel', mode: 'ONSITE', types: [1, 4], source: 'SENIOR', paid: true, recommended: true };
 
 test('directory query drops "ALL" and empty values', () => {
-  expect(directoryQuery(EMPTY_FILTERS)).toEqual({ q: undefined, mode: undefined, types: undefined, source: undefined });
-  expect(directoryQuery({ q: ' pixel ', mode: 'ONSITE', types: [4, 1], source: 'SENIOR' }))
-    .toEqual({ q: 'pixel', mode: 'ONSITE', types: '1,4', source: 'SENIOR' });
+  expect(Object.values(directoryQuery(EMPTY_FILTERS)).every((v) => v === undefined)).toBe(true);
+  expect(directoryQuery({ ...FULL, q: ' pixel ', types: [4, 1] }))
+    .toEqual({ q: 'pixel', mode: 'ONSITE', types: '1,4', source: 'SENIOR', paid: 'true', recommended: 'true' });
 });
 
-test('filter badge counts sheet filters only (design 4a shows 2)', () => {
-  expect(sheetFilterCount({ ...EMPTY_FILTERS, types: [1, 4] })).toBe(2);
-  expect(sheetFilterCount({ ...EMPTY_FILTERS, types: [1], source: 'SENIOR', mode: 'ONLINE' })).toBe(2);
+test('filters survive a round trip through the URL', () => {
+  expect(filtersFromUrl(new URLSearchParams(toSearch(FULL)))).toEqual(FULL);
+  expect(filtersFromUrl(new URLSearchParams(''))).toEqual(EMPTY_FILTERS);
+  expect(filtersFromUrl(new URLSearchParams('mode=MOON&types=x,2,-1&source=&paid=1'))).toEqual({ ...EMPTY_FILTERS, types: [2] });
+});
+
+test('filter badge counts sheet filters only', () => {
+  expect(sheetFilterCount({ ...FULL })).toBe(3);
+  expect(sheetFilterCount({ ...EMPTY_FILTERS, mode: 'ONLINE', paid: true })).toBe(0);
   expect(hasAnyFilter(EMPTY_FILTERS)).toBe(false);
-  expect(hasAnyFilter({ ...EMPTY_FILTERS, mode: 'ONLINE' })).toBe(true);
+  expect(hasAnyFilter({ ...EMPTY_FILTERS, paid: true })).toBe(true);
+});
+
+test('newest companies first', () => {
+  const c = (id, created_at) => ({ id, created_at });
+  expect(newest([c('a', '2026-01-01'), c('b', '2026-03-01'), c('c', '2026-02-01')], 2).map((x) => x.id)).toEqual(['b', 'c']);
 });
 
 test('website input: optional, https added when missing', () => {
@@ -20,4 +33,15 @@ test('website input: optional, https added when missing', () => {
   expect(toUrl('pixelforge.example.com')).toBe('https://pixelforge.example.com');
   expect(toUrl('http://a.example.com')).toBe('http://a.example.com');
   expect(displayUrl('https://pixelforge.example.com/')).toBe('pixelforge.example.com');
+});
+
+test('company initial skips "บริษัท", front vowels and symbols; colour is stable', () => {
+  const initial = (n) => companyMark(n).initial;
+  expect(initial('บริษัท เกมดี จำกัด')).toBe('ก');
+  expect(initial('บจก. ไพลิน')).toBe('พ');
+  expect(initial('pixel studio')).toBe('P');
+  expect(initial('(3D) Lab')).toBe('3');
+  expect(initial('บริษัท')).toBe('บ');
+  expect(initial('!!!')).toBe('?');
+  expect(companyMark('Mock Media')).toEqual(companyMark('Mock Media'));
 });

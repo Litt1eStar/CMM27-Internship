@@ -2,6 +2,7 @@ import { Router } from 'express';
 import { z } from 'zod';
 import { supabase } from '../lib/supabase.js';
 import { HttpError, asyncHandler, parse, unwrap } from '../lib/errors.js';
+import { REVIEW_COLUMNS } from '../lib/reviews.js';
 import { requireProfile } from '../middleware/auth.js';
 
 const router = Router();
@@ -75,7 +76,8 @@ router.get(
 
 const newStudent = z.object({
   student_id: z.string().trim().regex(/^[0-9]{11}$/, 'Student ID must be 11 digits'),
-  full_name: z.string().trim().min(1).max(200).optional(),
+  // Required: linking compares the student's email with this name.
+  full_name: z.string().trim().min(1).max(200),
   email: z.string().trim().toLowerCase().email().optional(),
 });
 
@@ -114,6 +116,28 @@ router.post(
     );
     if (!updated) throw new HttpError(404, 'NOT_FOUND', 'Student not found');
     res.json({ data: { id: updated.id, unlinked: true } });
+  })
+);
+
+/** PATCH /api/advisor/reviews/:id — hide a review from students, or show it again. */
+router.patch(
+  '/reviews/:id',
+  asyncHandler(async (req, res) => {
+    const { is_hidden } = parse(z.object({ is_hidden: z.boolean() }), req.body);
+    const updated = unwrap(
+      await supabase
+        .from('company_reviews')
+        .update({
+          is_hidden,
+          hidden_by: is_hidden ? req.profile.id : null,
+          hidden_at: is_hidden ? new Date().toISOString() : null,
+        })
+        .eq('id', req.params.id)
+        .select([...REVIEW_COLUMNS, 'is_hidden'].join(','))
+        .maybeSingle()
+    );
+    if (!updated) throw new HttpError(404, 'NOT_FOUND', 'Review not found');
+    res.json({ data: updated });
   })
 );
 

@@ -1,166 +1,92 @@
-import { useCallback, useEffect, useState } from 'react';
-import Sprout from '../../components/Sprout';
-import { SkeletonCards } from '../../components/Skeleton';
-import { FilterIcon, SearchIcon, Sparkle } from '../../components/Icons';
-import { Chip, ErrorBanner, Fab } from '../../components/ui';
+import { useEffect, useState } from 'react';
+import { useSearchParams } from 'react-router';
+import Drawing from '../../components/Drawing';
+import { FilterIcon, PlusIcon } from '../../components/Icons';
+import MovingList from '../../components/MovingList';
+import { useToast } from '../../components/Toast';
+import { Chip, Count, ErrorNote, LoadingLine, PageHead, ResultLine, SearchField, SkeletonCompanies } from '../../components/ui';
 import { api } from '../../lib/api';
 import { useAuth } from '../../lib/auth';
-import { EMPTY_FILTERS, MODES, directoryQuery, hasAnyFilter, sheetFilterCount } from '../../lib/companies';
-import { errorText } from '../../lib/errors';
-import { useStuck } from '../../components/useStuck';
-import CompanyCard from './CompanyCard';
+import { EMPTY_FILTERS, MODES, directoryQuery, filtersFromUrl, hasAnyFilter, sheetFilterCount, toSearch } from '../../lib/companies';
+import { useData } from '../../lib/useData';
+import { useEntrance } from '../../lib/useEntrance';
+import { useListTop } from '../../lib/useListTop';
 import CompanyFilterSheet from './CompanyFilterSheet';
 import CompanyFormSheet from './CompanyFormSheet';
-import DeleteCompanySheet from './DeleteCompanySheet';
-
-function EmptyState({ filtered, onAdd }) {
-  return (
-    <div data-anim="rise" className="card relative mx-4 mt-3 flex flex-col items-center gap-[10px] overflow-hidden px-6 py-8 text-center">
-      <Sparkle size={16} className="absolute top-4 right-[18px]" />
-      <div className="mb-1.5 flex size-[150px] items-center justify-center rounded-full bg-cream">
-        <Sprout stage="both" hold="glass" size={124} />
-      </div>
-      <h2 className="text-lg leading-[1.4] font-medium">{filtered ? 'ไม่พบบริษัทที่ตรงกับตัวกรอง' : 'ยังไม่มีบริษัทในทำเนียบ'}</h2>
-      <p className="text-base leading-normal text-pretty text-muted">รู้จักบริษัทที่น่าสนใจ? เพิ่มให้เพื่อน ๆ ได้เลย</p>
-      <button type="button" onClick={onAdd} className="btn btn-primary mt-[10px] w-auto px-7">+ เพิ่มบริษัท</button>
-    </div>
-  );
-}
+import CompanyRow from './CompanyRow';
 
 export default function DirectoryPage() {
   const { profile } = useAuth();
-  const [filters, setFilters] = useState(EMPTY_FILTERS);
-  const [search, setSearch] = useState('');
-  const [companies, setCompanies] = useState(null);
-  const [types, setTypes] = useState([]);
-  const [error, setError] = useState(null);
-  const [searchBar, stuck] = useStuck();
-  const [sheet, setSheet] = useState(null); // { kind: 'filter' } | { kind: 'form', company? } | { kind: 'delete', company }
+  const student = profile.role === 'STUDENT';
+  const toast = useToast();
+  const [params, setParams] = useSearchParams();
+  const filters = filtersFromUrl(params);
+  const [search, setSearch] = useState(filters.q);
+  const [sheet, setSheet] = useState(null); // 'filter' | 'add'
+  const types = useData('types', api.businessTypes);
+  const { data, error, stale, reload } = useData(`companies?${toSearch(filters)}`, () => api.companies(directoryQuery(filters)), { keep: true });
+  const enter = useEntrance('directory', Boolean(data));
+  const top = useListTop(toSearch(filters));
 
-  useEffect(() => {
-    api.businessTypes().then((r) => setTypes(r.data)).catch((err) => setError(errorText(err)));
-  }, []);
+  const apply = (f) => setParams(toSearch(f), { replace: true });
+  const change = (patch) => apply({ ...filters, ...patch });
 
   // Typing updates the list after a short pause.
   useEffect(() => {
-    const t = setTimeout(() => setFilters((f) => (f.q === search ? f : { ...f, q: search })), 250);
+    const t = setTimeout(() => {
+      if (search.trim() !== filters.q) change({ q: search });
+    }, 250);
     return () => clearTimeout(t);
-  }, [search]);
+  });
 
-  const load = useCallback(async () => {
-    try {
-      const r = await api.companies(directoryQuery(filters));
-      setCompanies(r.data);
-      setError(null);
-    } catch (err) {
-      setError(errorText(err));
-    }
-  }, [filters]);
-
-  useEffect(() => {
-    load();
-  }, [load]);
-
-  const badge = sheetFilterCount(filters);
   const filtered = hasAnyFilter(filters);
-  const clearAll = () => {
+  const clear = () => {
     setSearch('');
-    setFilters(EMPTY_FILTERS);
-  };
-  const closeAndReload = () => {
-    setSheet(null);
-    load();
+    apply(EMPTY_FILTERS);
   };
 
   return (
-    <>
-      <header className="px-4 pt-2 pb-3">
-        <h1 className="title-sheet">ทำเนียบบริษัท</h1>
-        <p className="mt-1 pr-12 text-[13px] leading-[1.55] text-pretty text-muted">
-          ข้อมูลบริษัทที่เพื่อน ๆ ในรุ่นช่วยกันรวบรวมไว้
-        </p>
-      </header>
+    <div className="wrap">
+      <PageHead number={data?.length} loading={!error} stale={stale} title={filtered ? 'บริษัทที่ตรงกับตัวกรอง' : 'บริษัทในทำเนียบ'} sub="ข้อมูลจากรุ่นพี่และเพื่อนในรุ่น">
+        {student && <button type="button" className="btn btn-main" onClick={() => setSheet('add')}><PlusIcon />เพิ่มบริษัท</button>}
+      </PageHead>
 
-      <div ref={searchBar} aria-hidden="true" className="h-px" />
-      {/* Transparent at rest so it blends with the page; frosted once it pins to the top. */}
-      <div className={`sticky top-0 z-20 flex flex-col gap-[10px] px-4 pt-1 pb-3 transition-[background-color,box-shadow] duration-300 ${stuck ? 'glass shadow-[0_10px_24px_-14px_rgba(106,75,234,.35)]' : 'bg-transparent'}`}>
+      <div ref={top} />
+      <div className="sticky top-0 z-20 -mx-4 border-b border-line bg-white px-4 py-3 md:mx-0 md:px-0">
         <div className="flex gap-2">
-          <label className="box-border flex h-12 min-w-0 flex-1 items-center gap-2 rounded-[14px] border-[1.5px] border-line bg-white px-[14px] focus-within:border-2 focus-within:border-leaf focus-within:shadow-[0_0_0_4px_#D6F5E6]">
-            <SearchIcon />
-            <input
-              className="min-w-0 flex-1 bg-transparent text-base outline-none placeholder:text-faint"
-              placeholder="ค้นหาชื่อบริษัท…"
-              value={search}
-              onChange={(e) => setSearch(e.target.value)}
-            />
-          </label>
-          <button type="button" onClick={() => setSheet({ kind: 'filter' })}
-            className="box-border flex h-12 flex-none items-center gap-1.5 rounded-[14px] border-[1.5px] border-line bg-white px-3 text-base font-semibold">
-            <FilterIcon />
-            ตัวกรอง
-            {badge > 0 && (
-              <span className="flex h-[22px] min-w-[22px] items-center justify-center rounded-[11px] bg-bloom text-[13px] font-bold text-white">{badge}</span>
-            )}
-          </button>
+          <SearchField label="ค้นหาชื่อบริษัท" value={search} onChange={setSearch} />
+          <button type="button" className="btn btn-line px-4" onClick={() => setSheet('filter')}><FilterIcon />ตัวกรอง<Count n={sheetFilterCount(filters)} /></button>
         </div>
-        <div className="no-scrollbar -mx-4 flex gap-2 overflow-x-auto px-4">
-          <Chip className="h-11 flex-none px-4" selected={filters.mode === 'ALL'} onClick={() => setFilters((f) => ({ ...f, mode: 'ALL' }))}>
-            ทั้งหมด
-          </Chip>
-          {MODES.map((m) => (
-            <Chip key={m.value} className="h-11 flex-none px-4" selected={filters.mode === m.value}
-              onClick={() => setFilters((f) => ({ ...f, mode: m.value }))}>
-              <span className="size-[10px] rounded-full" style={{ background: m.dot }} />
-              {m.label}
-            </Chip>
-          ))}
+        <div className="no-scrollbar -mx-4 mt-2 flex gap-2 overflow-x-auto px-4 py-1">
+          <Chip selected={filters.mode === 'ALL'} onClick={() => change({ mode: 'ALL' })}>ทุกรูปแบบ</Chip>
+          {MODES.map((m) => <Chip key={m.value} selected={filters.mode === m.value} onClick={() => change({ mode: m.value })}>{m.label}</Chip>)}
+          <span className="mx-1 w-px flex-none bg-line" />
+          <Chip selected={filters.paid} onClick={() => change({ paid: !filters.paid })}>มีค่าตอบแทน</Chip>
+          <Chip selected={filters.recommended} onClick={() => change({ recommended: !filters.recommended })}>รุ่นพี่แนะนำ</Chip>
         </div>
+        {stale && <LoadingLine />}
       </div>
 
-      {error && <div className="px-4 pb-3"><ErrorBanner>{error}</ErrorBanner></div>}
+      {error && <div className="mt-4"><ErrorNote onRetry={reload}>{error}</ErrorNote></div>}
+      {!data && !error && <SkeletonCompanies count={8} />}
+      {data?.length > 0 && <ResultLine n={data.length} unit="บริษัท" filtered={filtered} stale={stale} onClear={clear} />}
+      {data?.length === 0 && (
+        <div role="status" className={`arrive dim py-14 text-center ${stale ? 'stale' : ''}`}>
+          <Drawing kind="search" />
+          <h2 className="h-section mt-5">{filtered ? 'ไม่พบบริษัทที่ตรงกับตัวกรอง' : 'ยังไม่มีบริษัทในทำเนียบ'}</h2>
+          <p className="mb-5 text-muted">{filtered ? 'ลองเอาตัวกรองบางอย่างออก หรือค้นหาด้วยคำที่สั้นลง' : 'รู้จักบริษัทที่น่าสนใจ เพิ่มให้เพื่อนในรุ่นได้เลย'}</p>
+          {filtered && <button type="button" className="btn btn-line" onClick={clear}>ล้างตัวกรองทั้งหมด</button>}
+        </div>
+      )}
+      {data && <MovingList ids={data.map((c) => c.id)} stale={stale} className={`rows ${enter}`}>{data.map((c) => <CompanyRow key={c.id} company={c} />)}</MovingList>}
 
-      {companies === null ? (
-        !error && <div className="px-4"><SkeletonCards count={4} height={132} /></div>
-      ) : companies.length === 0 ? (
-        <EmptyState filtered={filtered} onAdd={() => setSheet({ kind: 'form' })} />
-      ) : (
-        <>
-          <div className="flex items-center gap-1.5 px-4 pb-3 text-[13px] text-muted">
-            <span>พบ {companies.length} บริษัท</span>
-            {filtered && (
-              <>
-                <span>·</span>
-                <button type="button" onClick={clearAll} className="font-semibold text-link underline">ล้างตัวกรองทั้งหมด</button>
-              </>
-            )}
-          </div>
-          <div className="flex flex-col gap-3 px-4 pb-[120px]">
-            {companies.map((c, i) => (
-              <CompanyCard
-                key={c.id}
-                company={c}
-                delay={80 + Math.min(i, 6) * 90}
-                editable={c.created_by === profile.id}
-                onEdit={() => setSheet({ kind: 'form', company: c })}
-                onDelete={() => setSheet({ kind: 'delete', company: c })}
-              />
-            ))}
-          </div>
-        </>
+      {sheet === 'filter' && (
+        <CompanyFilterSheet filters={filters} types={types} onClose={() => setSheet(null)} onApply={(f) => { apply(f); setSheet(null); }} />
       )}
-
-      {sheet?.kind === 'filter' && (
-        <CompanyFilterSheet filters={filters} types={types} onClose={() => setSheet(null)}
-          onApply={(f) => { setFilters(f); setSheet(null); }} />
+      {sheet === 'add' && (
+        <CompanyFormSheet types={types} onClose={() => setSheet(null)}
+          onSaved={() => { setSheet(null); reload(); toast('เพิ่มบริษัทแล้ว'); }} />
       )}
-      {sheet?.kind === 'form' && (
-        <CompanyFormSheet key={sheet.company?.id ?? 'new'} company={sheet.company} types={types}
-          onClose={() => setSheet(null)} onSaved={closeAndReload} />
-      )}
-      {sheet?.kind === 'delete' && (
-        <DeleteCompanySheet company={sheet.company} onClose={() => setSheet(null)} onDeleted={closeAndReload} />
-      )}
-      <Fab label="เพิ่มบริษัท" onClick={() => setSheet({ kind: 'form' })} />
-    </>
+    </div>
   );
 }

@@ -1,52 +1,86 @@
-import { createContext, useCallback, useContext, useEffect, useState } from 'react';
+import { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react';
 import { supabase } from './supabase';
 import { api } from './api';
 import { errorText } from './errors';
+import { saveProfile, savedProfile } from './savedProfile';
+import { endsSession, isAuthOutage } from './session';
+import { clearData } from './useData';
 
 export const AuthContext = createContext(null);
 
 /**
- * state: loading | signedOut | needsLink | ready
+ * state: loading | signedOut | offline | needsLink | ready
  * error: { code, message, email } from the last failed sign-in (e.g. wrong domain)
  */
 export function AuthProvider({ children }) {
   const [state, setState] = useState('loading');
   const [me, setMe] = useState(null);
   const [error, setError] = useState(null);
+  const loadedFor = useRef(null); // auth user whose profile is on screen
+  const checked = useRef(false); // the API has confirmed that profile
+  const started = useRef(false);
 
-  const loadMe = useCallback(async (session) => {
-    if (!session) {
+  const loadMe = useCallback(async ({ session, error: sessionError }) => {
+    const reset = (next) => {
+      loadedFor.current = null;
+      checked.current = false;
+      clearData();
       setMe(null);
-      setState('signedOut');
+      setState(next);
+    };
+    if (!session) {
+      if (isAuthOutage(sessionError)) setState((s) => (s === 'ready' || s === 'needsLink' ? s : 'offline'));
+      else {
+        saveProfile(null);
+        reset('signedOut');
+      }
       return;
+    }
+    const saved = !started.current && savedProfile(session.user.id);
+    started.current = true;
+    if (saved) {
+      loadedFor.current = session.user.id;
+      setMe(saved);
+      setState('ready');
     }
     try {
       const data = await api.me();
+      if (loadedFor.current !== session.user.id) clearData();
+      loadedFor.current = session.user.id;
+      checked.current = true;
+      saveProfile(session.user.id, data);
       setMe(data);
       setError(null);
       setState(data.needsLink ? 'needsLink' : 'ready');
     } catch (err) {
-      setError({ code: err.code, message: errorText(err), email: session.user?.email ?? null });
-      await supabase.auth.signOut();
-      setMe(null);
-      setState('signedOut');
+      if (endsSession(err)) {
+        setError({ code: err.code, message: errorText(err), email: session.user?.email ?? null });
+        saveProfile(null);
+        await supabase.auth.signOut();
+        reset('signedOut');
+      } else if (!checked.current || loadedFor.current !== session.user.id) {
+        reset('offline');
+      }
+      // Otherwise this was a background refresh: keep showing the page.
     }
   }, []);
 
+  const refresh = useCallback(async () => {
+    const { data, error: sessionError } = await supabase.auth.getSession();
+    await loadMe({ session: data.session, error: sessionError });
+  }, [loadMe]);
+
   useEffect(() => {
-    supabase.auth.getSession().then(({ data }) => loadMe(data.session));
+    refresh();
     const { data: sub } = supabase.auth.onAuthStateChange((event, session) => {
-      if (event === 'SIGNED_IN' || event === 'SIGNED_OUT') loadMe(session);
+      // Supabase holds a lock while this runs, and loadMe needs the session: do it afterwards.
+      if (event === 'SIGNED_IN' || event === 'SIGNED_OUT') setTimeout(() => loadMe({ session }), 0);
     });
     return () => sub.subscription.unsubscribe();
-  }, [loadMe]);
+  }, [loadMe, refresh]);
 
-  const refresh = useCallback(async () => {
-    const { data } = await supabase.auth.getSession();
-    await loadMe(data.session);
-  }, [loadMe]);
-
-  const signOut = useCallback(() => supabase.auth.signOut(), []);
+  // Offline with an expired token, Supabase can't sign out: true means it failed and the user should be told.
+  const signOut = useCallback(async () => Boolean((await supabase.auth.signOut()).error), []);
 
   return (
     <AuthContext.Provider value={{ state, me, profile: me?.profile, error, refresh, signOut }}>

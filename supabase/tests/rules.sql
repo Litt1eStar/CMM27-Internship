@@ -108,6 +108,40 @@ begin
                      where table_schema = 'public' and table_name in ('student_roster', 'student_timeline', 'users', 'status_timeline_logs')
                        and column_name like '%company%'), 'no company columns left';
 
+  -- Reviews: values validated, summary counts visible reviews only
+  insert into public.companies (name, business_type_id, work_mode, source_type, created_by)
+  values ('__Reviewed Co__', 1, 'ONSITE', 'SENIOR', adv) returning id into c;
+  assert (select review_count = 0 and avg_overall is null and not is_paid and not is_recommended
+          from public.company_directory where id = c), 'summary without reviews';
+  insert into public.company_reviews (company_id, source_key, position, daily_pay, rating_overall, recommended)
+  values (c, '__t1__', 'Designer', 'NONE', 5, true), (c, '__t2__', 'Editor', 'UNDER_300', 2, false);
+  assert (select review_count = 2 and avg_overall = 3.5 and recommend_count = 1 and is_paid and not is_recommended
+          from public.company_directory where id = c), 'summary with two reviews';
+  update public.company_reviews set is_hidden = true, hidden_by = adv, hidden_at = now() where source_key = '__t2__';
+  assert (select review_count = 1 and avg_overall = 5 and not is_paid and is_recommended
+          from public.company_directory where id = c), 'hidden reviews are not counted';
+  perform pg_temp.expect_error($q$update public.company_reviews set is_hidden = true where source_key = '__t1__'$q$, '23514');
+  perform pg_temp.expect_error($q$update public.company_reviews set rating_overall = 6 where source_key = '__t1__'$q$, '23514');
+  perform pg_temp.expect_error($q$update public.company_reviews set daily_pay = 'LOTS' where source_key = '__t1__'$q$, '23514');
+  perform pg_temp.expect_error($q$update public.company_reviews set source_key = '__t2__' where source_key = '__t1__'$q$, '23505');
+  perform pg_temp.expect_error(format('delete from public.companies where id = %L', c), 'company_reviews_company_id_fkey');
+
+  -- Favourites: students only, one row per company, gone when the company is deleted
+  insert into public.companies (name, business_type_id, work_mode, source_type, created_by)
+  values ('__Saved Co__', 1, 'ONSITE', 'CLASSMATE', a) returning id into c;
+  insert into public.company_favorites (user_id, company_id) values (b, c);
+  perform pg_temp.expect_error(format('insert into public.company_favorites (user_id, company_id) values (%L, %L)', b, c), '23505');
+  perform pg_temp.expect_error(format('insert into public.company_favorites (user_id, company_id) values (%L, %L)', adv, c), 'NOT_A_STUDENT');
+  delete from public.companies where id = c;
+  assert not exists (select 1 from public.company_favorites where company_id = c), 'favourite removed with its company';
+
+  -- Browser roles have no access to the new objects
+  assert not has_table_privilege('anon', 'public.company_reviews', 'select')
+     and not has_table_privilege('authenticated', 'public.company_favorites', 'select')
+     and not has_table_privilege('authenticated', 'public.company_directory', 'select'), 'browser roles locked out';
+  assert (select bool_and(relrowsecurity) from pg_class
+          where oid in ('public.company_reviews'::regclass, 'public.company_favorites'::regclass)), 'RLS on';
+
   -- Metrics shape
   m := public.get_cohort_metrics();
   assert (select count(*) from jsonb_object_keys(m->'by_status')) = 5, 'metrics has 5 statuses';

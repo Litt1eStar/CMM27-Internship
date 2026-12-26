@@ -2,6 +2,7 @@ import { Router } from 'express';
 import { z } from 'zod';
 import { supabase } from '../lib/supabase.js';
 import { HttpError, asyncHandler, parse, unwrap } from '../lib/errors.js';
+import { emailMatchesStudent } from '../lib/nameMatch.js';
 import { isStudentEmail } from '../middleware/auth.js';
 
 const router = Router();
@@ -21,6 +22,20 @@ router.get(
     });
   })
 );
+
+/** The signed-in email must be the one on the record or, if there is none, sound like its name. */
+async function assertOwnsRecord(email, record) {
+  let ok;
+  if (record.email) {
+    ok = record.email === email;
+  } else {
+    const roster = unwrap(await supabase.from('student_roster').select('student_id,full_name'));
+    ok = emailMatchesStudent(email, record.student_id, roster);
+  }
+  if (!ok) {
+    throw new HttpError(403, 'EMAIL_ID_MISMATCH', 'This student ID does not match your email');
+  }
+}
 
 const linkSchema = z.object({
   student_id: z.string().trim().regex(/^[0-9]{11}$/, 'Student ID must be 11 digits'),
@@ -70,6 +85,8 @@ router.post(
       throw new HttpError(409, 'ALREADY_CLAIMED',
         'This student ID is already linked to another account. Please contact your advisor.');
     }
+
+    await assertOwnsRecord(req.authUser.email, existing);
 
     // Conditional update: only succeeds if nobody claimed it in the meantime.
     const linked = unwrap(

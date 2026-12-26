@@ -23,7 +23,8 @@ begin
   alter table public.status_timeline_logs disable trigger status_timeline_logs_no_truncate;
 
   -- 3. Truncate student data, companies, and timeline rows
-  truncate public.status_timeline_logs, public.companies, public.users restart identity;
+  truncate public.status_timeline_logs, public.company_reviews, public.company_favorites,
+           public.companies, public.users restart identity;
 
   -- 4. Re-enable the immutable log truncate guard
   alter table public.status_timeline_logs enable trigger status_timeline_logs_no_truncate;
