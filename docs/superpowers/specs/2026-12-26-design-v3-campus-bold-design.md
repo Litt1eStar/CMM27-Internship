@@ -281,3 +281,4 @@ sign-in page and its movement rule; the link-ID and "can't connect" pages stay p
 - The dashboard shows 10 students a page, or 20 or 50. The page is in the address, so coming back from a student returns to it.
 - The username is a Supabase account behind the scenes (`client/src/lib/advisorLogin.js`). Advisors share it, so signing out
   affects only that device.
+- The dashboard has no button for adding students (removed 2026-12-26). The API route stays.

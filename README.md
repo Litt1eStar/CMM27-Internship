@@ -127,7 +127,7 @@ Every response becomes one anonymous review. Student IDs are never read, and run
    developer resolves it with `supabase/admin/set_student_email.sql`.
 4. If someone links the wrong ID, an advisor can open the student and click **ยกเลิกการผูก**. Progress and history are kept.
 
-By default, only students already in the roster can link. Advisors can add missing students from the dashboard. To let students create their own record instead, set `ALLOW_SELF_REGISTER=true`, and optionally `STUDENT_ID_PREFIX`, in `server/.env`.
+By default, only students already in the roster can link. The site has no button for adding one: add a missing student through the import script or `POST /api/advisor/students`. To let students create their own record instead, set `ALLOW_SELF_REGISTER=true`, and optionally `STUDENT_ID_PREFIX`, in `server/.env`.
 
 ---
 
