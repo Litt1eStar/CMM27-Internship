@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router';
 import { useAuth } from '../lib/auth';
+import { forgetCompany } from '../lib/companyMove';
 import { withBase, withoutBase } from '../lib/section';
 import { navigateWithTransition } from '../lib/transitions';
 
@@ -10,7 +11,7 @@ function useAddress() {
   return (to) => withBase(to, profile?.role === 'ADVISOR');
 }
 
-/** A normal link whose plain clicks animate the page change. onGo runs just before. */
+/** A normal link whose plain clicks animate the page change. onGo runs just before; links to a company use it to move the company along. */
 export default function PageLink({ to, order, onGo, ...props }) {
   const navigate = useNavigate();
   const address = useAddress();
@@ -18,8 +19,10 @@ export default function PageLink({ to, order, onGo, ...props }) {
   function go(e) {
     if (e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
     e.preventDefault();
-    onGo?.(e);
-    if (to !== pathname) navigateWithTransition(() => navigate(address(to)), to, { from: pathname, order });
+    if (to === pathname) return;
+    if (onGo) onGo(e);
+    else forgetCompany();
+    navigateWithTransition(() => navigate(address(to)), to, { from: pathname, order });
   }
   return <Link to={address(to)} onClick={go} {...props} />;
 }

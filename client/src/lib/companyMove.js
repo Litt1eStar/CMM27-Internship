@@ -5,6 +5,15 @@ import { prefetchData, primeData } from './useData';
 // list row and the company page, where the box becomes the header.
 let opened = null;
 
+/**
+ * Call before going anywhere other than into a company or back from it. Otherwise the company would fly
+ * to its card on the next page, like the favourites, although that isn't where it was opened.
+ */
+export function forgetCompany() {
+  opened = null;
+  document.querySelectorAll('[style*="view-transition-name: company-"]').forEach((el) => { el.style.viewTransitionName = ''; });
+}
+
 // Pointing at a company, or touching it, starts loading its reviews: by the time it is opened they are
 // on their way. The short wait leaves out a mouse passing over and a finger that starts scrolling.
 const SETTLE_MS = 70;
